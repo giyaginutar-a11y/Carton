@@ -29,8 +29,8 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep "platforms;android-3" || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "platforms;android-37" \
-            "build-tools;37.0.0" \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
             "platform-tools"
 
       - name: Generate Gradle Wrapper (if missing)
