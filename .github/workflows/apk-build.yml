@@ -5,7 +5,7 @@ on:
     branches:
       - main
       - copilot/liquid-glass-refresh
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: write
