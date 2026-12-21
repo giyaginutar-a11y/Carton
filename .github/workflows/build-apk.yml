@@ -7,7 +7,7 @@ on:
       - copilot/liquid-glass-refresh
     paths-ignore:
       - .github/workflows/**
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 permissions:
   contents: write
