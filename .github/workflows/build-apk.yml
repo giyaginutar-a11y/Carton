@@ -1,17 +1,13 @@
 name: Build APK
 
-'on':
-  push:
-    branches:
-      - main
-      - copilot/liquid-glass-refresh
-  workflow_dispatch:
+'on': [push, workflow_dispatch]
 
 permissions:
   contents: write
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/copilot/liquid-glass-refresh'
     runs-on: ubuntu-latest
 
     steps:
@@ -34,14 +30,14 @@ jobs:
 
       - name: Install Gradle
         run: |
-          GRADLE_VERSION=$(sed -n 's#.*gradle-\(.*\)-bin\.zip#\1#p' cartoonplusappnew-main/gradle/wrapper/gradle-wrapper.properties)
+          GRADLE_VERSION=$(sed -n 's#.*gradle-\(.*\)-bin\.zip#\1#p' gradle/wrapper/gradle-wrapper.properties)
           echo "GRADLE_HOME=/tmp/gradle-${GRADLE_VERSION}" >> "$GITHUB_ENV"
           curl -fL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
 
       - name: Build Debug APK
         timeout-minutes: 30
-        run: "$GRADLE_HOME/bin/gradle" -p cartoonplusappnew-main --no-daemon assembleDebug
+        run: "$GRADLE_HOME/bin/gradle" --no-daemon assembleDebug
 
       - name: Publish direct APK download
         env:
@@ -49,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          APK_PATH="cartoonplusappnew-main/app/build/outputs/apk/debug/app-debug.apk"
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           test -f "$APK_PATH"
           cp "$APK_PATH" Cartoonplus-debug.apk
           gh release view latest >/dev/null 2>&1 || gh release create latest \
