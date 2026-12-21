@@ -3,6 +3,7 @@ name: Build APK
 on:
   push:
     branches:
+      - main
       - copilot/liquid-glass-refresh
   workflow_dispatch:
 
