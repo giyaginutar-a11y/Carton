@@ -85,6 +85,7 @@ import com.example.data.model.MovieItem
 import com.example.ui.components.CategorySkeletonLoading
 import com.example.ui.components.MovieGridCard
 import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.theme.CartoonBorder
 import com.example.ui.theme.CartoonDarkBg
 import com.example.ui.theme.CartoonOrange
@@ -176,16 +177,17 @@ fun CategoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
+                    .liquidGlass(shape = RoundedCornerShape(18.dp), interactive = false)
                     .testTag("genre_search_field"),
                 singleLine = true,
                 placeholder = { Text("Cari genre", color = CartoonTextSecondary) },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = null, tint = CartoonOrange)
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = CartoonSurfaceVariant,
-                    unfocusedContainerColor = CartoonSurfaceVariant,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
                     focusedBorderColor = CartoonOrange,
                     unfocusedBorderColor = CartoonBorder,
                     focusedTextColor = CartoonTextPrimary,
@@ -246,12 +248,10 @@ fun CategoryScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(76.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(CartoonSurfaceVariant)
-                                .border(1.dp, CartoonBorder, RoundedCornerShape(10.dp))
+                                .height(84.dp)
+                                .liquidGlass(shape = RoundedCornerShape(20.dp), interactive = true)
                                 .clickable { onFilterChanged(genre.filterKey) }
-                                .padding(horizontal = 14.dp),
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {

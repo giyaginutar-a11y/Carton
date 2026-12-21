@@ -73,6 +73,7 @@ import com.example.ui.components.MovieGridCard
 import com.example.ui.components.MovieGridCardSkeleton
 import com.example.ui.components.SearchSkeletonLoading
 import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.theme.CartoonAmberLight
 import com.example.ui.theme.CartoonBorder
 import com.example.ui.theme.CartoonDarkBg
@@ -252,10 +253,10 @@ fun SearchScreen(
                 }
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = CartoonSurfaceVariant,
-                unfocusedContainerColor = CartoonSurfaceVariant,
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
                 focusedBorderColor = CartoonOrange,
                 unfocusedBorderColor = CartoonBorder,
                 focusedTextColor = CartoonTextPrimary,
@@ -267,6 +268,7 @@ fun SearchScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
+                .liquidGlass(shape = RoundedCornerShape(18.dp), interactive = false)
                 .testTag("search_input_field")
         )
 
@@ -277,9 +279,7 @@ fun SearchScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(CartoonSurfaceVariant)
-                    .border(1.dp, CartoonBorder, RoundedCornerShape(10.dp))
+                    .liquidGlass(shape = RoundedCornerShape(18.dp), interactive = false)
                     .padding(vertical = 4.dp)
             ) {
                 matchingTitleSuggestions.forEach { suggestion ->

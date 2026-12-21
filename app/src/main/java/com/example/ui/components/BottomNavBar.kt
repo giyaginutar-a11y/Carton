@@ -1,7 +1,6 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,9 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.CartoonTextSecondary
 import com.example.ui.viewmodel.ScreenTab
 
-private val NavCapsuleBg = Color(0xFF1E2028).copy(alpha = 0.88f)
-private val NavCapsuleBorder = Color(0xFFFFFFFF).copy(alpha = 0.09f)
-private val NavYellowAccent = Color(0xFFFACC15)
+private val NavYellowAccent = Color(0xFFF5CE55)
 
 private data class BottomNavItem(
     val tab: ScreenTab,
@@ -86,9 +83,7 @@ fun CartoonBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-                .background(NavCapsuleBg)
-                .border(1.dp, NavCapsuleBorder, RoundedCornerShape(26.dp))
+                .liquidGlass(shape = RoundedCornerShape(26.dp), interactive = false)
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically

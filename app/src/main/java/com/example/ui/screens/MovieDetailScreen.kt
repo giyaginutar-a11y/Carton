@@ -76,6 +76,8 @@ import coil.request.ImageRequest
 import com.example.data.model.ContinueWatchingItem
 import com.example.data.model.MovieItem
 import com.example.ui.components.CastList
+import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.components.MovieRow
 import com.example.ui.components.ShimmerBox
 import com.example.ui.theme.CartoonAmberLight
@@ -84,11 +86,11 @@ import com.example.ui.theme.CartoonTextSecondary
 import com.example.ui.util.AppStrings
 
 // Palet iOS-inspired dengan aksen kuning hangat (hindari hitam pekat)
-private val DetailSurfaceBg = Color(0xFF14151A)
-private val DetailElevatedSurface = Color(0xFF1E2028)
-private val DetailCardSoft = Color(0xFF242731)
-private val DetailBorderSubtle = Color(0xFFFFFFFF).copy(alpha = 0.08f)
-private val DetailYellowAccent = Color(0xFFFACC15)
+private val DetailSurfaceBg = Color(0xFF111318)
+private val DetailElevatedSurface = Color(0xFF1F222A)
+private val DetailCardSoft = Color(0xFF272B34)
+private val DetailBorderSubtle = Color(0xFFFFFFFF).copy(alpha = 0.10f)
+private val DetailYellowAccent = Color(0xFFF5CE55)
 
 @Composable
 private fun OfficialTrailerPlayer(videoKey: String, fallbackImageUrl: String?) {
@@ -191,6 +193,7 @@ fun MovieDetailScreen(
         modifier = modifier
             .fillMaxSize()
             .background(DetailSurfaceBg)
+            .ambientOrangeGlow(strength = 0.055f)
             .testTag("movie_detail_screen")
     ) {
         Column(
@@ -982,9 +985,7 @@ fun MovieDetailScreen(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .background(DetailElevatedSurface.copy(alpha = 0.85f))
-                    .border(1.dp, DetailBorderSubtle, CircleShape)
+                    .liquidGlass(shape = CircleShape)
                     .clickable { onClose() }
                     .testTag("detail_back_button"),
                 contentAlignment = Alignment.Center
@@ -1000,15 +1001,15 @@ fun MovieDetailScreen(
             Box(
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isFavorite) DetailYellowAccent
-                        else DetailElevatedSurface.copy(alpha = 0.85f)
-                    )
-                    .border(
-                        1.dp,
-                        if (isFavorite) DetailYellowAccent else DetailBorderSubtle,
-                        CircleShape
+                    .then(
+                        if (isFavorite) {
+                            Modifier
+                                .clip(CircleShape)
+                                .background(DetailYellowAccent)
+                                .border(1.dp, DetailYellowAccent, CircleShape)
+                        } else {
+                            Modifier.liquidGlass(shape = CircleShape, accented = true)
+                        }
                     )
                     .clickable { onToggleFavorite(movie) }
                     .testTag("detail_favorite_button"),

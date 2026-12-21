@@ -55,13 +55,11 @@ fun CartoonTopBar(
 ) {
     val greeting = getGreeting(strings)
 
-    // Elegant gradient black from top with translucent blur/scrim fade
     val headerGradient = Brush.verticalGradient(
         colors = listOf(
-            Color(0xFF21140D).copy(alpha = 0.96f),
-            Color(0xFF17120F).copy(alpha = 0.90f),
-            Color(0xFF121116).copy(alpha = 0.76f),
-            Color(0xFF0F0F13).copy(alpha = 0.45f),
+            Color(0xFF111318).copy(alpha = 0.76f),
+            Color(0xFF111318).copy(alpha = 0.50f),
+            Color(0xFF111318).copy(alpha = 0.18f),
             Color.Transparent
         )
     )
@@ -79,7 +77,6 @@ fun CartoonTopBar(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left Profile & Greeting Section
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
