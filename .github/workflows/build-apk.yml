@@ -1,19 +1,13 @@
 name: Build APK
 
-'on':
-  push:
-    branches:
-      - main
-      - copilot/liquid-glass-refresh
-    paths-ignore:
-      - .github/workflows/**
-  workflow_dispatch: {}
+'on': [push, workflow_dispatch]
 
 permissions:
   contents: write
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/copilot/liquid-glass-refresh'
     runs-on: ubuntu-latest
 
     steps:
