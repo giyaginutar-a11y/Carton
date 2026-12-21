@@ -2,21 +2,21 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Cartoon+ signature yellow accent on a soft dark zinc/slate streaming surface.
-val CartoonOrange = Color(0xFFFACC15)       // Primary yellow accent
-val CartoonOrangeDark = Color(0xFFEAB308)   // Deeper warm yellow
-val CartoonOrangeDeep = Color(0xFFCA8A04)   // Muted amber-gold for pressed/accent states
-val CartoonAmberLight = Color(0xFFFDE047)   // Soft bright yellow highlight
+// Warm yellow accents on a calm, charcoal iOS-inspired canvas.
+val CartoonOrange = Color(0xFFF5CE55)
+val CartoonOrangeDark = Color(0xFFE5B83E)
+val CartoonOrangeDeep = Color(0xFFC99724)
+val CartoonAmberLight = Color(0xFFF7D978)
 val CartoonAmber = CartoonAmberLight
-val CartoonGold = Color(0xFFFBBF24)         // Warm gold for ratings & badges
+val CartoonGold = Color(0xFFF2C45B)
 
-val CartoonDarkBg = Color(0xFF14151A)       // Soft dark slate/zinc (bukan hitam pekat)
-val CartoonSurface = Color(0xF21E2028)      // Elevated iOS-like dark surface
-val CartoonSurfaceVariant = Color(0xE6242731)
-val CartoonCardBg = Color(0xEC1B1D24)
+val CartoonDarkBg = Color(0xFF111318)
+val CartoonSurface = Color(0xD91F222A)
+val CartoonSurfaceVariant = Color(0xC9262932)
+val CartoonCardBg = Color(0xC923262E)
 
-val CartoonBorder = Color(0x14FFFFFF)       // Subtle translucent border
-val CartoonBorderLight = Color(0x26FFFFFF)
+val CartoonBorder = Color(0x1FFFFFFF)
+val CartoonBorderLight = Color(0x33FFFFFF)
 
 val CartoonTextPrimary = Color(0xFFF4F4F6)
 val CartoonTextSecondary = Color(0xFFA1A1AA)

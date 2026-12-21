@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.MovieItem
 import com.example.ui.components.MovieGridCard
 import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.theme.CartoonAmberLight
 import com.example.ui.theme.CartoonBorder
 import com.example.ui.theme.CartoonCardBg
@@ -129,7 +130,7 @@ fun WatchHistoryScreen(
             .fillMaxSize()
             .background(CartoonDarkBg)
             .ambientOrangeGlow()
-            .padding(top = 10.dp)
+            .padding(top = 12.dp)
             .testTag("watch_history_screen")
     ) {
         // Top App Bar / Header
@@ -146,7 +147,9 @@ fun WatchHistoryScreen(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(42.dp)
+                        .liquidGlass(shape = CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -186,7 +189,9 @@ fun WatchHistoryScreen(
             if (historyList.isNotEmpty()) {
                 IconButton(
                     onClick = { showClearDialog = true },
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(42.dp)
+                        .liquidGlass(shape = CircleShape, accented = true)
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,

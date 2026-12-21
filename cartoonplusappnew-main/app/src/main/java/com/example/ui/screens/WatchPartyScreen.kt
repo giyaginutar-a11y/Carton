@@ -111,6 +111,8 @@ import com.example.ui.components.WatchPartyMessageActions
 import com.example.ui.components.WatchPartyHostBadge
 import com.example.ui.components.WatchPartyReplyQuote
 import com.example.ui.components.WatchPartySwipeToReply
+import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.theme.CartoonAmberLight
 import com.example.ui.theme.CartoonBorder
 import com.example.ui.theme.CartoonCardBg
@@ -201,6 +203,7 @@ fun WatchPartyScreen(
         modifier = modifier
             .fillMaxSize()
             .background(CartoonDarkBg)
+            .ambientOrangeGlow(strength = 0.07f)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -215,9 +218,7 @@ fun WatchPartyScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(CartoonSurfaceVariant)
-                        .border(1.dp, CartoonBorder, RoundedCornerShape(999.dp))
+                        .liquidGlass(shape = RoundedCornerShape(999.dp))
                         .clickable { clipboardManager.setText(AnnotatedString(roomId)) }
                         .padding(horizontal = 13.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -248,9 +249,7 @@ fun WatchPartyScreen(
                     onClick = requestLeaveRoom,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
-                        .background(CartoonSurfaceVariant)
-                        .border(1.dp, CartoonBorder, CircleShape)
+                        .liquidGlass(shape = CircleShape, accented = true)
                 ) {
                     Icon(
                         Icons.Default.Close,
@@ -300,9 +299,7 @@ fun WatchPartyScreen(
                         onClick = onShowProfileSettings,
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(CartoonSurfaceVariant)
-                            .border(1.dp, CartoonBorder, CircleShape)
+                                .liquidGlass(shape = CircleShape)
                     ) {
                         Icon(
                             Icons.Default.Settings,

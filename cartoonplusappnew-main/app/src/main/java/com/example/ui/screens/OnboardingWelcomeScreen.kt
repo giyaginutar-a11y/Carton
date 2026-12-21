@@ -73,10 +73,10 @@ import com.example.ui.theme.CartoonTextPrimary
 import com.example.ui.theme.CartoonTextSecondary
 
 // Palet iOS-inspired dengan aksen kuning hangat (hindari hitam pekat)
-private val OnboardingSurfaceBg = Color(0xFF14151A)
-private val OnboardingElevatedSurface = Color(0xFF1E2028)
-private val OnboardingFieldSurface = Color(0xFF232630)
-private val OnboardingYellowAccent = Color(0xFFFACC15)
+private val OnboardingSurfaceBg = Color(0xFF111318)
+private val OnboardingElevatedSurface = Color(0xFF1F222A)
+private val OnboardingFieldSurface = Color(0xFF272B34)
+private val OnboardingYellowAccent = Color(0xFFF5CE55)
 
 @Composable
 fun OnboardingWelcomeScreen(

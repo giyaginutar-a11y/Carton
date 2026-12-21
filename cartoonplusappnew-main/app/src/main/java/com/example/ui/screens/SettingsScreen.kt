@@ -57,9 +57,9 @@ import com.example.data.model.Cinema3DQuality
 import com.example.data.local.UserProfile
 import com.example.ui.components.UserAvatarImage
 import com.example.ui.components.ambientOrangeGlow
+import com.example.ui.components.liquidGlass
 import com.example.ui.theme.CartoonAmberLight
 import com.example.ui.theme.CartoonBorder
-import com.example.ui.theme.CartoonCardBg
 import com.example.ui.theme.CartoonDarkBg
 import com.example.ui.theme.CartoonGold
 import com.example.ui.theme.CartoonOrange
@@ -139,9 +139,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_profile_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, CartoonBorder)
         ) {
             Row(
@@ -212,9 +213,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_language_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(0.5.dp, CartoonBorder)
         ) {
             Column(
@@ -300,9 +302,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_cinema_quality_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, CartoonBorder)
         ) {
             Column(
@@ -391,9 +394,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_private_dns_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, CartoonBorder)
         ) {
             Column(
@@ -485,9 +489,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_developer_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, CartoonBorder)
         ) {
             Column(
@@ -645,9 +650,10 @@ fun SettingsScreen(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false)
                 .testTag("settings_donation_card"),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, CartoonOrange.copy(alpha = 0.6f))
         ) {
             Column(
@@ -726,9 +732,11 @@ fun SettingsScreen(
 
         // About Cartoon+ (Version and Package only)
         Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-            shape = RoundedCornerShape(20.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(shape = RoundedCornerShape(24.dp), interactive = false),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            shape = RoundedCornerShape(24.dp),
             border = androidx.compose.foundation.BorderStroke(1.dp, CartoonBorder)
         ) {
             Column(

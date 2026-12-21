@@ -71,20 +71,28 @@ fun FavoritesScreen(
                 imageVector = Icons.Filled.Favorite,
                 contentDescription = "Favorites",
                 tint = CartoonOrange,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(CartoonOrange.copy(alpha = 0.13f))
+                    .padding(9.dp)
             )
             Text(
                 text = strings.favorites,
                 color = CartoonTextPrimary,
-                fontSize = 20.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Black
             )
             if (favorites.isNotEmpty()) {
                 Text(
                     text = "(${favorites.size})",
                     color = CartoonAmberLight,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(CartoonOrange.copy(alpha = 0.13f))
+                        .padding(horizontal = 9.dp, vertical = 5.dp)
                 )
             }
         }

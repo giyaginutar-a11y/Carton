@@ -113,10 +113,8 @@ fun RatingBadge(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color.Black.copy(alpha = 0.75f))
-            .border(0.5.dp, CartoonGold.copy(alpha = 0.8f), RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .liquidGlass(shape = RoundedCornerShape(99.dp), accented = true, interactive = false)
+            .padding(horizontal = 7.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -146,12 +144,12 @@ fun MoviePosterCard(
         modifier = modifier
             .width(width.dp)
             .aspectRatio(2f / 3f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("movie_card_${movie.idString}"),
         colors = CardDefaults.cardColors(containerColor = CartoonCardBg),
-        shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(0.5.dp, CartoonBorder),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(0.6.dp, CartoonBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -169,7 +167,7 @@ fun MoviePosterCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(65.dp)
+                    .height(78.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
@@ -192,9 +190,9 @@ fun MoviePosterCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(CartoonOrange.copy(alpha = 0.95f))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(CartoonOrange.copy(alpha = 0.96f))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = movie.type.uppercase(),
@@ -210,7 +208,7 @@ fun MoviePosterCard(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .padding(horizontal = 9.dp, vertical = 9.dp)
             ) {
                 Text(
                     text = movie.displayTitle,
@@ -241,7 +239,7 @@ fun MovieGridCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .testTag("grid_item_${movie.idString}")
     ) {
@@ -249,9 +247,9 @@ fun MovieGridCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(18.dp))
                 .background(CartoonCardBg)
-                .border(0.5.dp, CartoonBorder, RoundedCornerShape(12.dp))
+                .border(0.6.dp, CartoonBorder, RoundedCornerShape(18.dp))
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current)
@@ -275,9 +273,9 @@ fun MovieGridCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
+                        .clip(RoundedCornerShape(99.dp))
                         .background(CartoonOrange.copy(alpha = 0.95f))
-                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                        .padding(horizontal = 7.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = movie.type.uppercase(),
@@ -289,7 +287,7 @@ fun MovieGridCard(
             }
         }
 
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = movie.displayTitle,

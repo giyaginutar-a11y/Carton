@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.wexpa.liquidglass.LiquidGlassTheme
 import com.example.ui.components.CartoonBottomNavBar
 import com.example.ui.components.CartoonTopBar
 import com.example.ui.components.EditProfileDialog
@@ -81,7 +82,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             CinemoonTheme {
-                CartoonPlusApp()
+                LiquidGlassTheme(
+                    dark = true,
+                    background = CartoonDarkBg
+                ) {
+                    CartoonPlusApp()
+                }
             }
         }
     }

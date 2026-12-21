@@ -45,6 +45,7 @@ credentials = "1.5.0"
 googleid = "1.1.1"
 livekitAndroid = "2.30.0"
 androidxWebkit = "1.18.0"
+liquidGlass = "1.0.0"
 
 
 [libraries]
@@ -72,6 +73,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 androidx-core = { group = "androidx.test", name = "core", version.ref = "core" }
 androidx-runner = { group = "androidx.test", name = "runner", version.ref = "runner" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+liquidglass = { group = "dev.shayxo.liquidglass", name = "liquidglass", version.ref = "liquidGlass" }
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
 androidx-compose-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coilCompose" }

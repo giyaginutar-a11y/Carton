@@ -77,11 +77,11 @@ import java.util.Calendar
 import java.util.Random
 
 // Palet iOS-inspired dengan aksen kuning hangat (hindari hitam pekat)
-private val IosSurfaceBg = Color(0xFF14151A)
-private val IosElevatedSurface = Color(0xFF1E2028)
-private val IosSoftCard = Color(0xFF252832)
-private val IosBorderSubtle = Color(0xFFFFFFFF).copy(alpha = 0.08f)
-private val IosYellowAccent = Color(0xFFFACC15)
+private val IosSurfaceBg = Color(0xFF111318)
+private val IosElevatedSurface = Color(0xFF1F222A)
+private val IosSoftCard = Color(0xFF272B34)
+private val IosBorderSubtle = Color(0xFFFFFFFF).copy(alpha = 0.10f)
+private val IosYellowAccent = Color(0xFFF5CE55)
 
 private fun currentEditorPickDay(): Int {
     val calendar = Calendar.getInstance()
