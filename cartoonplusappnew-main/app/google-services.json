@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "2658081981",
+    "project_id": "cartoonplus-177ae",
+    "storage_bucket": "cartoonplus-177ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:2658081981:android:d52035bd10511b3f06abd4",
+        "android_client_info": {
+          "package_name": "com.januplatforms.cartoonplusapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyArfI_Jef_9NwvvXJKFsU9bkv--drSk8ko"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Cartoon+",
+  "description": "Nonton film kartun, anime, dan serial streaming cepat tanpa iklan dengan pilihan server berkualitas",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

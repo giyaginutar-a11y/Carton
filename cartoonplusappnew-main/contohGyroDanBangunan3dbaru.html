@@ -1,0 +1,1509 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bioskop 3D VR — Golden Premiere Cinema</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050402;
+            font-family: 'Inter', sans-serif;
+            color: #fef3c7;
+            touch-action: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* Glassmorphism HUD panels tailored to dark golden cinema */
+        .cinema-glass {
+            background: rgba(14, 10, 4, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(245, 158, 11, 0.22);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
+        }
+
+        /* Custom Range Input (Golden Cinema & YouTube Accent) */
+        input[type="range"].cinema-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(254, 243, 199, 0.16);
+            height: 5px;
+            border-radius: 9999px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].cinema-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #fffbeb;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+            cursor: pointer;
+            transition: transform 0.12s ease;
+        }
+
+        input[type="range"].cinema-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        input[type="range"].cinema-slider::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #fffbeb;
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.85);
+            cursor: pointer;
+        }
+
+        .gyro-active-glow {
+            box-shadow: 0 0 18px rgba(245, 158, 11, 0.55), inset 0 0 8px rgba(255, 251, 235, 0.35);
+        }
+
+        /* Cardboard Stereoscopic Divider */
+        #cardboard-divider {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            transform: translateX(-50%);
+            background: linear-gradient(to bottom, transparent, rgba(245, 158, 11, 0.75) 20%, rgba(245, 158, 11, 0.75) 80%, transparent);
+            z-index: 25;
+            pointer-events: none;
+            display: none;
+        }
+
+        #cardboard-controls {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 35;
+            display: none;
+        }
+
+        #toast-box {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <!-- Main 3D WebGL Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Cardboard VR Center Divider -->
+    <div id="cardboard-divider"></div>
+
+    <!-- Cardboard Floating Controls -->
+    <div id="cardboard-controls" class="cinema-glass px-4 py-2.5 rounded-2xl items-center gap-3 text-xs">
+        <span class="font-semibold text-amber-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-vr-cardboard"></i> VR Cardboard
+        </span>
+        <button id="cardboard-recenter-btn" class="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-medium transition">
+            <i class="fa-solid fa-crosshairs mr-1"></i>Reset Arah
+        </button>
+        <div class="flex items-center gap-1.5">
+            <span class="text-amber-200/80">IPD</span>
+            <input id="ipd-slider" type="range" min="0.045" max="0.080" step="0.002" value="0.064" class="w-16 cinema-slider">
+        </div>
+        <button id="exit-cardboard-btn" class="px-3 py-1 rounded-xl bg-amber-500 text-stone-950 font-bold hover:bg-amber-400 transition">
+            Keluar VR
+        </button>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 -translate-y-2 transition">
+        <div class="cinema-glass px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-amber-100 flex items-center gap-2">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400"></i>
+            <span id="toast-message">Pesan</span>
+        </div>
+    </div>
+
+    <!-- WebGL / Browser Error Modal -->
+    <div id="webgl-error" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/90 p-6">
+        <div class="cinema-glass max-w-md w-full p-6 rounded-3xl text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h2 class="text-lg font-bold text-amber-200">Tidak Dapat Memulai Bioskop 3D</h2>
+            <p id="webgl-error-msg" class="text-sm text-amber-100/75">WebGL tidak tersedia di perangkat ini.</p>
+        </div>
+    </div>
+
+    <!-- Top HUD Bar -->
+    <header id="top-hud" class="fixed top-0 inset-x-0 z-30 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity duration-300">
+        <!-- Brand & Gyro Status Pill -->
+        <div class="cinema-glass pointer-events-auto px-3.5 py-2 rounded-2xl flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 text-stone-950 flex items-center justify-center font-extrabold shadow">
+                <i class="fa-solid fa-film"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm font-bold tracking-wide text-amber-300">GOLDEN CINEMA 3D</span>
+                    <span class="hidden md:inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">
+                        <span id="gyro-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500/50"></span>
+                        <span id="gyro-status-text">Sentuh / Geser 360°</span>
+                    </span>
+                </div>
+                <p id="now-playing-title" class="text-[11px] text-amber-100/70 truncate max-w-[160px] sm:max-w-[260px]">
+                    Trailer Sinematik — Golden Odyssey
+                </p>
+            </div>
+        </div>
+
+        <!-- Seat Position Selector -->
+        <div class="cinema-glass pointer-events-auto px-2 py-1.5 rounded-2xl flex items-center gap-1">
+            <span class="hidden lg:inline text-[11px] font-semibold text-amber-300/80 px-2">
+                <i class="fa-solid fa-couch mr-1"></i>Kursi:
+            </span>
+            <button data-seat="front" class="seat-btn px-2 py-1 rounded-xl text-[11px] font-medium text-amber-100/80 hover:bg-white/10 transition">Depan</button>
+            <button data-seat="vip" class="seat-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500 text-stone-950 shadow transition">VIP Tengah</button>
+            <button data-seat="back" class="seat-btn px-2 py-1 rounded-xl text-[11px] font-medium text-amber-100/80 hover:bg-white/10 transition">Belakang</button>
+            <button data-seat="balcony" class="seat-btn px-2 py-1 rounded-xl text-[11px] font-medium text-amber-100/80 hover:bg-white/10 transition">Balkon</button>
+        </div>
+
+        <!-- Gyro, Recenter, Cardboard VR & WebXR Actions -->
+        <div class="cinema-glass pointer-events-auto px-2 py-1.5 rounded-2xl flex items-center gap-1.5">
+            <button id="gyro-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold text-amber-300 hover:bg-amber-500/20 border border-amber-400/25 flex items-center gap-1.5 transition" title="Aktifkan / Matikan Giroskop HP">
+                <i class="fa-solid fa-compass"></i>
+                <span id="gyro-btn-label">Gyro HP</span>
+            </button>
+            <button id="recenter-btn" class="p-2 rounded-xl text-xs text-amber-200 hover:bg-white/10 transition" title="Reset Pandangan ke Layar">
+                <i class="fa-solid fa-crosshairs"></i>
+            </button>
+            <button id="cardboard-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/30 flex items-center gap-1.5 transition" title="Mode VR Cardboard Split-Screen">
+                <i class="fa-solid fa-vr-cardboard"></i>
+                <span class="hidden sm:inline">Cardboard</span>
+            </button>
+            <button id="webxr-btn" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 hover:from-amber-400 hover:to-yellow-400 flex items-center gap-1.5 shadow transition" title="Masuk Mode WebXR Headset">
+                <i class="fa-solid fa-glasses"></i>
+                <span class="hidden sm:inline">VR Headset</span>
+            </button>
+            <button id="toggle-hud-btn" class="p-2 rounded-xl text-xs text-amber-200/80 hover:bg-white/10 transition" title="Sembunyikan / Tampilkan Kontrol">
+                <i class="fa-solid fa-eye-slash"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Floating Restore HUD Button when Hidden -->
+    <button id="show-hud-btn" class="fixed top-4 right-4 z-30 hidden cinema-glass px-3.5 py-2 rounded-2xl text-xs font-semibold text-amber-300 hover:bg-amber-500/20 transition">
+        <i class="fa-solid fa-eye mr-1.5"></i>Tampilkan Menu
+    </button>
+
+    <!-- Bottom YouTube VR-Style Media & Theater Controls -->
+    <footer id="bottom-hud" class="fixed bottom-0 inset-x-0 z-30 p-3 sm:p-4 pointer-events-none transition-opacity duration-300">
+        <div class="cinema-glass pointer-events-auto max-w-5xl mx-auto rounded-3xl p-3 sm:p-4 space-y-3">
+            <!-- Seek Bar & Timestamps -->
+            <div class="flex items-center gap-3 text-[11px] font-medium text-amber-200/85">
+                <span id="time-current" class="w-10 text-right tabular-nums">0:00</span>
+                <input id="seek-slider" type="range" min="0" max="100" step="0.1" value="0" class="flex-1 cinema-slider">
+                <span id="time-duration" class="w-10 tabular-nums">2:00</span>
+            </div>
+
+            <!-- Main Transport & Theater Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <!-- Left: Play/Pause, Volume, Upload Video, Trailer Preset -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="play-pause-btn" class="w-10 h-10 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 flex items-center justify-center font-bold shadow transition" title="Putar / Jeda">
+                        <i id="play-pause-icon" class="fa-solid fa-pause"></i>
+                    </button>
+
+                    <div class="flex items-center gap-1.5 bg-black/35 px-2.5 py-2 rounded-2xl border border-amber-400/15">
+                        <button id="mute-btn" class="text-amber-300 hover:text-amber-200 text-xs" title="Bisukan / Suara">
+                            <i id="volume-icon" class="fa-solid fa-volume-high"></i>
+                        </button>
+                        <input id="volume-slider" type="range" min="0" max="1" step="0.02" value="0.8" class="w-16 sm:w-20 cinema-slider">
+                    </div>
+
+                    <label class="px-3 py-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-semibold cursor-pointer flex items-center gap-1.5 transition" title="Unggah File Video MP4 / WebM">
+                        <i class="fa-solid fa-folder-open text-amber-400"></i>
+                        <span>Upload Video</span>
+                        <input id="video-file-input" type="file" accept="video/mp4,video/webm,video/ogg,video/*" class="hidden">
+                    </label>
+
+                    <button id="demo-trailer-btn" class="px-3 py-2 rounded-2xl bg-white/5 hover:bg-white/10 border border-amber-400/15 text-amber-200 text-xs font-medium flex items-center gap-1.5 transition" title="Kembali ke Trailer Sinematik Bawaan">
+                        <i class="fa-solid fa-sparkles text-amber-400"></i>
+                        <span class="hidden sm:inline">Trailer Demo</span>
+                    </button>
+                </div>
+
+                <!-- Right: Ambient Theater Light Dimmer & Screen Curvature / Fullscreen -->
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 bg-black/35 px-3 py-2 rounded-2xl border border-amber-400/15" title="Atur Pencahayaan Lampu Ruangan Bioskop">
+                        <i class="fa-solid fa-lightbulb text-amber-400 text-xs"></i>
+                        <span class="hidden sm:inline text-[11px] text-amber-200/85">Lampu</span>
+                        <input id="dimmer-slider" type="range" min="0.08" max="1.15" step="0.02" value="0.24" class="w-16 sm:w-24 cinema-slider">
+                    </div>
+
+                    <button id="fullscreen-btn" class="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-amber-400/15 text-amber-200 text-xs transition" title="Layar Penuh">
+                        <i class="fa-solid fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Hidden HTML5 Video Element for Local Media Playback -->
+    <video id="cinema-video" playsinline webkit-playsinline crossorigin="anonymous" class="hidden"></video>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ==========================================
+            // 1. DOM REFERENCES & TOAST HELPER
+            // ==========================================
+            const container = document.getElementById('canvas-container');
+            const videoEl = document.getElementById('cinema-video');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const playPauseIcon = document.getElementById('play-pause-icon');
+            const muteBtn = document.getElementById('mute-btn');
+            const volumeIcon = document.getElementById('volume-icon');
+            const volumeSlider = document.getElementById('volume-slider');
+            const seekSlider = document.getElementById('seek-slider');
+            const timeCurrentEl = document.getElementById('time-current');
+            const timeDurationEl = document.getElementById('time-duration');
+            const videoFileInput = document.getElementById('video-file-input');
+            const demoTrailerBtn = document.getElementById('demo-trailer-btn');
+            const nowPlayingTitle = document.getElementById('now-playing-title');
+            const dimmerSlider = document.getElementById('dimmer-slider');
+            const fullscreenBtn = document.getElementById('fullscreen-btn');
+            const gyroBtn = document.getElementById('gyro-btn');
+            const gyroBtnLabel = document.getElementById('gyro-btn-label');
+            const gyroDot = document.getElementById('gyro-dot');
+            const gyroStatusText = document.getElementById('gyro-status-text');
+            const cardboardBtn = document.getElementById('cardboard-btn');
+            const cardboardDivider = document.getElementById('cardboard-divider');
+            const cardboardControls = document.getElementById('cardboard-controls');
+            const exitCardboardBtn = document.getElementById('exit-cardboard-btn');
+            const ipdSlider = document.getElementById('ipd-slider');
+            const webxrBtn = document.getElementById('webxr-btn');
+            const topHud = document.getElementById('top-hud');
+            const bottomHud = document.getElementById('bottom-hud');
+            const toggleHudBtn = document.getElementById('toggle-hud-btn');
+            const showHudBtn = document.getElementById('show-hud-btn');
+            const toastBox = document.getElementById('toast-box');
+            const toastIcon = document.getElementById('toast-icon');
+            const toastMessage = document.getElementById('toast-message');
+
+            let toastTimer = null;
+            function showToast(msg, iconClass = 'fa-circle-info text-amber-400') {
+                toastMessage.textContent = msg;
+                toastIcon.className = `fa-solid ${iconClass}`;
+                toastBox.classList.remove('opacity-0', '-translate-y-2');
+                toastBox.classList.add('opacity-100', 'translate-y-0');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastBox.classList.remove('opacity-100', 'translate-y-0');
+                    toastBox.classList.add('opacity-0', '-translate-y-2');
+                }, 2600);
+            }
+
+            function formatTime(sec) {
+                if (!isFinite(sec) || sec < 0) return '0:00';
+                const m = Math.floor(sec / 60);
+                const s = Math.floor(sec % 60);
+                return `${m}:${s < 10 ? '0' : ''}${s}`;
+            }
+
+            // ==========================================
+            // 2. APPLICATION STATE & SEAT PRESETS
+            // ==========================================
+            const SEAT_PRESETS = {
+                front:   { pos: new THREE.Vector3(0, 2.35, 3.2),  pitch: 0.14,  label: 'Kursi Depan' },
+                vip:     { pos: new THREE.Vector3(0, 3.35, 9.2),  pitch: 0.05,  label: 'Kursi VIP Tengah' },
+                back:    { pos: new THREE.Vector3(0, 4.45, 14.5), pitch: -0.02, label: 'Kursi Belakang' },
+                balcony: { pos: new THREE.Vector3(0, 7.65, 15.2), pitch: -0.14, label: 'Kursi Balkon Atas' }
+            };
+
+            const state = {
+                isPlaying: true,
+                useProceduralDemo: true,
+                currentSeat: 'vip',
+                targetSeatPos: SEAT_PRESETS.vip.pos.clone(),
+
+                // Manual / Touch Look Angles
+                yaw: 0,
+                pitch: SEAT_PRESETS.vip.pitch,
+                targetYaw: 0,
+                targetPitch: SEAT_PRESETS.vip.pitch,
+                isDragging: false,
+                prevX: 0,
+                prevY: 0,
+
+                // Mobile Gyroscope Head-Tracking (Filtered Angles + Quaternion SLERP)
+                gyroEnabled: false,
+                gyroHasData: false,
+                rawAlpha: 0,
+                rawBeta: 0,
+                rawGamma: 0,
+                filteredAlpha: 0,
+                filteredBeta: 0,
+                filteredGamma: 0,
+                hasFilteredAngles: false,
+                screenAngle: 0,
+                gyroYawOffset: 0,
+                targetGyroYawOffset: 0,
+                needsRecenter: false,
+                targetGyroQuat: new THREE.Quaternion(),
+                smoothedGyroQuat: new THREE.Quaternion(),
+                hasSmoothedGyroQuat: false,
+
+                // Cardboard VR Split-Screen
+                isCardboardMode: false,
+
+                // Dark Authentic Theater Lighting & Timeline
+                manualLightLevel: 0.24,
+                currentLightIntensity: 0.24,
+                demoTime: 0,
+                demoDuration: 120,
+                uiHidden: false
+            };
+
+            // ==========================================
+            // 3. BUILT-IN 60FPS CINEMA SHOWREEL (OFFSCREEN CANVAS)
+            // ==========================================
+            const demoCanvas = document.createElement('canvas');
+            demoCanvas.width = 960;
+            demoCanvas.height = 405;
+            const demoCtx = demoCanvas.getContext('2d');
+
+            const demoParticles = Array.from({ length: 75 }, () => ({
+                x: (Math.random() - 0.5) * 2,
+                y: (Math.random() - 0.5) * 2,
+                z: Math.random() * 2 + 0.15,
+                gold: Math.random() > 0.3
+            }));
+
+            function renderDemoFrame(t) {
+                const w = demoCanvas.width;
+                const h = demoCanvas.height;
+                const cx = w / 2;
+                const cy = h / 2;
+
+                const hue = 36 + Math.sin(t * 0.35) * 12;
+                const grad = demoCtx.createRadialGradient(cx, cy, 20, cx, cy, w * 0.72);
+                grad.addColorStop(0, `hsla(${hue}, 78%, 15%, 1)`);
+                grad.addColorStop(0.6, `hsla(${(hue + 14) % 360}, 62%, 5%, 1)`);
+                grad.addColorStop(1, '#030201');
+                demoCtx.fillStyle = grad;
+                demoCtx.fillRect(0, 0, w, h);
+
+                // Perspective golden starfield / light rays
+                for (let i = 0; i < demoParticles.length; i++) {
+                    const p = demoParticles[i];
+                    const pz = ((p.z - t * 0.22) % 2 + 2) % 2 + 0.12;
+                    const sx = cx + (p.x / pz) * 320;
+                    const sy = cy + (p.y / pz) * 220;
+                    const r = Math.max(0.8, (1 - pz / 2.2) * 3.4);
+
+                    demoCtx.fillStyle = p.gold
+                        ? `rgba(251, 191, 36, ${Math.min(0.85, (1 - pz / 2.2) * 0.9)})`
+                        : `rgba(254, 243, 199, ${Math.min(0.5, (1 - pz / 2.2) * 0.6)})`;
+                    demoCtx.beginPath();
+                    demoCtx.arc(sx, sy, r, 0, Math.PI * 2);
+                    demoCtx.fill();
+                }
+
+                // Cinematic golden frame & title card
+                const pulse = 0.85 + 0.15 * Math.sin(t * 2.2);
+                demoCtx.strokeStyle = `rgba(245, 158, 11, ${0.45 * pulse})`;
+                demoCtx.lineWidth = 2.5;
+                demoCtx.strokeRect(48, 34, w - 96, h - 68);
+
+                demoCtx.textAlign = 'center';
+                demoCtx.fillStyle = 'rgba(253, 230, 138, 0.92)';
+                demoCtx.font = '700 28px Inter, sans-serif';
+                demoCtx.fillText('GOLDEN PREMIERE 3D VR', cx, cy - 12);
+
+                demoCtx.fillStyle = 'rgba(254, 243, 199, 0.65)';
+                demoCtx.font = '400 14px Inter, sans-serif';
+                demoCtx.fillText('Unggah video MP4/WebM Anda atau gerakkan HP dengan Giroskop', cx, cy + 20);
+            }
+
+            // ==========================================
+            // 4. THREE.JS SCENE & WEBGL RENDERER SETUP
+            // ==========================================
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x040301);
+            scene.fog = new THREE.FogExp2(0x040301, 0.02);
+
+            const cameraRig = new THREE.Group();
+            cameraRig.position.copy(SEAT_PRESETS.vip.pos);
+            scene.add(cameraRig);
+
+            const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 100);
+            cameraRig.add(camera);
+
+            const stereoCamera = new THREE.StereoCamera();
+            stereoCamera.eyeSep = 0.064;
+
+            let renderer;
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            } catch (err) {
+                document.getElementById('webgl-error').classList.remove('hidden');
+                document.getElementById('webgl-error').classList.add('flex');
+                document.getElementById('webgl-error-msg').textContent = 'WebGL tidak didukung atau diblokir oleh browser Anda.';
+                return;
+            }
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 0.92;
+            renderer.xr.enabled = true;
+            container.appendChild(renderer.domElement);
+
+            // ==========================================
+            // 5. PROCEDURAL TEXTURES (DARK GOLDEN YELLOW THEME)
+            // ==========================================
+            function makeGoldenCarpetTex() {
+                const c = document.createElement('canvas');
+                c.width = 512; c.height = 512;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#090602';
+                ctx.fillRect(0, 0, 512, 512);
+
+                for (let i = 0; i < 3200; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(217, 119, 6, 0.03)' : 'rgba(0, 0, 0, 0.35)';
+                    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+                }
+
+                ctx.strokeStyle = '#683b04';
+                ctx.lineWidth = 2.5;
+                for (let x = 0; x <= 512; x += 128) {
+                    for (let y = 0; y <= 512; y += 128) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, y - 46);
+                        ctx.lineTo(x + 46, y);
+                        ctx.lineTo(x, y + 46);
+                        ctx.lineTo(x - 46, y);
+                        ctx.closePath();
+                        ctx.stroke();
+
+                        ctx.strokeStyle = 'rgba(180, 110, 12, 0.28)';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 20, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.strokeStyle = '#683b04';
+                        ctx.lineWidth = 2.5;
+                    }
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(12, 18);
+                return tex;
+            }
+
+            function makeGoldenWallTex() {
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#100a03';
+                ctx.fillRect(0, 0, 256, 256);
+
+                for (let x = 0; x < 256; x += 16) {
+                    const g = ctx.createLinearGradient(x, 0, x + 14, 0);
+                    g.addColorStop(0, '#080502');
+                    g.addColorStop(0.45, '#221506');
+                    g.addColorStop(0.75, '#332008');
+                    g.addColorStop(1, '#060401');
+                    ctx.fillStyle = g;
+                    ctx.fillRect(x, 0, 14, 256);
+                }
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(16, 4);
+                return tex;
+            }
+
+            function makeGoldenVelvetSeatTex() {
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#4c2c05';
+                ctx.fillRect(0, 0, 256, 256);
+
+                for (let i = 0; i < 4500; i++) {
+                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(245, 158, 11, 0.05)' : 'rgba(14, 6, 1, 0.28)';
+                    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+                }
+
+                ctx.strokeStyle = 'rgba(18, 8, 1, 0.72)';
+                ctx.lineWidth = 3;
+                [64, 128, 192].forEach(sx => {
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 0);
+                    ctx.lineTo(sx, 256);
+                    ctx.stroke();
+                });
+                return new THREE.CanvasTexture(c);
+            }
+
+            function makeAcousticCeilingTex() {
+                const c = document.createElement('canvas');
+                c.width = 256; c.height = 256;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#090704';
+                ctx.fillRect(0, 0, 256, 256);
+
+                ctx.fillStyle = '#030201';
+                for (let x = 8; x < 256; x += 12) {
+                    for (let y = 8; y < 256; y += 12) {
+                        ctx.beginPath();
+                        ctx.arc(x, y, 1.3, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                ctx.strokeStyle = '#161009';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(0, 0, 256, 256);
+
+                const tex = new THREE.CanvasTexture(c);
+                tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+                tex.repeat.set(16, 20);
+                return tex;
+            }
+
+            function makeRowPlateTex(letter) {
+                const c = document.createElement('canvas');
+                c.width = 128; c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#140c03';
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(8, 8, 112, 112);
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = 'bold 64px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(letter, 64, 67);
+                return new THREE.CanvasTexture(c);
+            }
+
+            // ==========================================
+            // 6. ARCHITECTURE: DARK GOLDEN AUDITORIUM, COFFERED CEILING & SEATS
+            // ==========================================
+            const ROOM_W = 28, ROOM_H = 14.5, ROOM_L = 36;
+            const theaterGroup = new THREE.Group();
+            scene.add(theaterGroup);
+
+            const carpetMat = new THREE.MeshStandardMaterial({ map: makeGoldenCarpetTex(), roughness: 0.9, metalness: 0.06 });
+            const wallMat = new THREE.MeshStandardMaterial({ map: makeGoldenWallTex(), roughness: 0.8, metalness: 0.1 });
+            const brushedGoldMat = new THREE.MeshStandardMaterial({ color: 0xa67607, roughness: 0.38, metalness: 0.75 });
+            const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x100b04, roughness: 0.58, metalness: 0.5 });
+            const ceilingTileMat = new THREE.MeshStandardMaterial({ map: makeAcousticCeilingTex(), roughness: 0.92, metalness: 0.06 });
+            const soffitMat = new THREE.MeshStandardMaterial({ color: 0x0b0804, roughness: 0.85 });
+            const baffleMat = new THREE.MeshStandardMaterial({ color: 0x100b05, roughness: 0.88 });
+            const hvacMat = new THREE.MeshStandardMaterial({ color: 0x1e1a15, roughness: 0.52, metalness: 0.62 });
+            const goldLedMat = new THREE.MeshBasicMaterial({ color: 0xb47b06 });
+
+            // Floor
+            const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), carpetMat);
+            floorMesh.rotation.x = -Math.PI / 2;
+            theaterGroup.add(floorMesh);
+
+            // Base Ceiling Slab
+            const baseCeilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), ceilingTileMat);
+            baseCeilingMesh.rotation.x = Math.PI / 2;
+            baseCeilingMesh.position.y = ROOM_H;
+            theaterGroup.add(baseCeilingMesh);
+
+            // Side Walls, Front Screen Wall & Back Projection Wall
+            const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, ROOM_H), wallMat);
+            leftWall.rotation.y = Math.PI / 2;
+            leftWall.position.set(-ROOM_W / 2, ROOM_H / 2, 0);
+            theaterGroup.add(leftWall);
+
+            const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, ROOM_H), wallMat);
+            rightWall.rotation.y = -Math.PI / 2;
+            rightWall.position.set(ROOM_W / 2, ROOM_H / 2, 0);
+            theaterGroup.add(rightWall);
+
+            const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_H), darkBronzeMat);
+            frontWall.position.set(0, ROOM_H / 2, -ROOM_L / 2);
+            theaterGroup.add(frontWall);
+
+            const backWall = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_H), wallMat);
+            backWall.rotation.y = Math.PI;
+            backWall.position.set(0, ROOM_H / 2, ROOM_L / 2);
+            theaterGroup.add(backWall);
+
+            // Realistic Multi-Tiered Coffered Cinema Ceiling + Cove LEDs + Acoustic Baffles + HVAC Grilles
+            const ceilingGroup = new THREE.Group();
+            theaterGroup.add(ceilingGroup);
+
+            const bayZPositions = [-11.5, -4.5, 2.5, 9.5, 15.5];
+            const bayDepth = 5.4;
+
+            bayZPositions.forEach((bz) => {
+                // Outer dropped soffit frame
+                const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.42, bayDepth), soffitMat);
+                frameOuter.position.set(0, ROOM_H - 0.21, bz);
+                ceilingGroup.add(frameOuter);
+
+                // Warm amber cove LED strips along the dropped ceiling border
+                [-11.05, 11.05].forEach(lx => {
+                    const coveStrip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, bayDepth - 0.3), goldLedMat);
+                    coveStrip.position.set(lx, ROOM_H - 0.44, bz);
+                    ceilingGroup.add(coveStrip);
+                });
+
+                [-bayDepth / 2 + 0.14, bayDepth / 2 - 0.14].forEach(lz => {
+                    const coveStripZ = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.08, 0.1), goldLedMat);
+                    coveStripZ.position.set(0, ROOM_H - 0.44, bz + lz);
+                    ceilingGroup.add(coveStripZ);
+                });
+
+                // Inner coffer recess panel
+                const innerRecess = new THREE.Mesh(new THREE.BoxGeometry(20.6, 0.2, bayDepth - 0.9), ceilingTileMat);
+                innerRecess.position.set(0, ROOM_H - 0.1, bz);
+                ceilingGroup.add(innerRecess);
+
+                // Acoustic ceiling fins / baffles
+                [-7.5, -2.5, 2.5, 7.5].forEach(fx => {
+                    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, bayDepth - 1.2), baffleMat);
+                    fin.position.set(fx, ROOM_H - 0.26, bz);
+                    ceilingGroup.add(fin);
+                });
+            });
+
+            // Longitudinal gold structural beams & HVAC diffuser boxes
+            [-9.8, 0, 9.8].forEach(bx => {
+                const beam = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.52, ROOM_L - 2), darkBronzeMat);
+                beam.position.set(bx, ROOM_H - 0.26, 0);
+                ceilingGroup.add(beam);
+
+                const trim = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, ROOM_L - 2), brushedGoldMat);
+                trim.position.set(bx, ROOM_H - 0.52, 0);
+                ceilingGroup.add(trim);
+            });
+
+            [-5.2, 5.2].forEach(hz => {
+                [-4.5, 7.5].forEach(hx => {
+                    const hvacBox = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.26, 0.9), hvacMat);
+                    hvacBox.position.set(hx, ROOM_H - 0.32, hz);
+                    ceilingGroup.add(hvacBox);
+
+                    for (let s = -0.32; s <= 0.32; s += 0.16) {
+                        const louver = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.04, 0.05), brushedGoldMat);
+                        louver.position.set(hx, ROOM_H - 0.45, hz + s);
+                        ceilingGroup.add(louver);
+                    }
+                });
+            });
+
+            // Wall Pilasters with Gold Trim & Vertical LED Strips
+            const pilasterZ = [-13, -6.5, 0, 6.5, 13];
+            pilasterZ.forEach(pz => {
+                [-1, 1].forEach(side => {
+                    const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.7, ROOM_H - 0.4, 1.35), darkBronzeMat);
+                    pilaster.position.set(side * (ROOM_W / 2 - 0.35), (ROOM_H - 0.4) / 2, pz);
+                    theaterGroup.add(pilaster);
+
+                    const ledBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, ROOM_H - 1.6, 0.12), goldLedMat);
+                    ledBar.position.set(side * (ROOM_W / 2 - 0.72), ROOM_H / 2, pz);
+                    theaterGroup.add(ledBar);
+                });
+            });
+
+            // Rear Projection Booth Window on Back Wall
+            const boothFrame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.2, 0.35), brushedGoldMat);
+            boothFrame.position.set(0, 9.2, ROOM_L / 2 - 0.15);
+            theaterGroup.add(boothFrame);
+
+            const boothGlass = new THREE.Mesh(
+                new THREE.PlaneGeometry(5.1, 1.75),
+                new THREE.MeshStandardMaterial({ color: 0x161108, roughness: 0.15, metalness: 0.85 })
+            );
+            boothGlass.position.set(0, 9.2, ROOM_L / 2 - 0.34);
+            boothGlass.rotation.y = Math.PI;
+            theaterGroup.add(boothGlass);
+
+            // Balcony Mezzanine Structure
+            const balconyDeck = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W - 1.2, 0.7, 7.5), darkBronzeMat);
+            balconyDeck.position.set(0, 5.8, ROOM_L / 2 - 3.75);
+            theaterGroup.add(balconyDeck);
+
+            const balconyRail = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W - 1.4, 0.95, 0.22), brushedGoldMat);
+            balconyRail.position.set(0, 6.6, ROOM_L / 2 - 7.4);
+            theaterGroup.add(balconyRail);
+
+            const balconyLed = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W - 1.6, 0.08, 0.08), goldLedMat);
+            balconyLed.position.set(0, 6.18, ROOM_L / 2 - 7.28);
+            theaterGroup.add(balconyLed);
+
+            // Ergonomic Plush Cinema Seats with Headrests, Armrests & Cup Holders
+            const velvetSeatMat = new THREE.MeshStandardMaterial({ map: makeGoldenVelvetSeatTex(), roughness: 0.78, metalness: 0.06 });
+            const seatShellMat = new THREE.MeshStandardMaterial({ color: 0x0a0704, roughness: 0.62, metalness: 0.28 });
+            const armrestPadMat = new THREE.MeshStandardMaterial({ color: 0x120b05, roughness: 0.72, metalness: 0.12 });
+            const cupHolderMat = new THREE.MeshStandardMaterial({ color: 0x040302, roughness: 0.35, metalness: 0.75 });
+            const riserMat = new THREE.MeshStandardMaterial({ color: 0x090603, roughness: 0.9 });
+            const ROW_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+            function createRealisticCinemaChair(rowLetter = null) {
+                const chair = new THREE.Group();
+
+                const floorBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.06, 0.42), seatShellMat);
+                floorBase.position.set(0, 0.03, 0.08);
+                chair.add(floorBase);
+
+                [-0.36, 0.36].forEach(lx => {
+                    const stanchion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.24), seatShellMat);
+                    stanchion.position.set(lx, 0.36, 0.12);
+                    chair.add(stanchion);
+                });
+
+                const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.66), velvetSeatMat);
+                seatBase.position.set(0, 0.46, -0.02);
+                seatBase.rotation.x = -0.05;
+                chair.add(seatBase);
+
+                const frontBolster = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.76, 16), velvetSeatMat);
+                frontBolster.rotation.z = Math.PI / 2;
+                frontBolster.position.set(0, 0.44, -0.35);
+                chair.add(frontBolster);
+
+                const backrestGroup = new THREE.Group();
+                backrestGroup.position.set(0, 0.52, 0.28);
+                backrestGroup.rotation.x = -0.18;
+                chair.add(backrestGroup);
+
+                const backShell = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.06, 0.08), seatShellMat);
+                backShell.position.set(0, 0.53, 0.06);
+                backrestGroup.add(backShell);
+
+                const goldPiping = new THREE.Mesh(new THREE.BoxGeometry(0.80, 1.08, 0.04), brushedGoldMat);
+                goldPiping.position.set(0, 0.53, 0.02);
+                backrestGroup.add(goldPiping);
+
+                const backCushion = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.88, 0.14), velvetSeatMat);
+                backCushion.position.set(0, 0.48, -0.03);
+                backrestGroup.add(backCushion);
+
+                [-0.33, 0.33].forEach(bx => {
+                    const sideWing = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.84, 0.17), velvetSeatMat);
+                    sideWing.position.set(bx, 0.48, -0.05);
+                    sideWing.rotation.y = bx < 0 ? 0.18 : -0.18;
+                    backrestGroup.add(sideWing);
+                });
+
+                const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.24, 0.18), velvetSeatMat);
+                headrest.position.set(0, 0.98, -0.06);
+                headrest.rotation.x = 0.08;
+                backrestGroup.add(headrest);
+
+                [-0.43, 0.43].forEach((ax, idx) => {
+                    const armSupport = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.68), armrestPadMat);
+                    armSupport.position.set(ax, 0.72, -0.02);
+                    chair.add(armSupport);
+
+                    const cupRim = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.04, 16), brushedGoldMat);
+                    cupRim.position.set(ax, 0.77, -0.28);
+                    chair.add(cupRim);
+
+                    const cupHole = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.04, 0.045, 16), cupHolderMat);
+                    cupHole.position.set(ax, 0.772, -0.28);
+                    chair.add(cupHole);
+
+                    if (rowLetter && ((idx === 1 && ax > 0) || (idx === 0 && ax < 0))) {
+                        const plateTex = makeRowPlateTex(rowLetter);
+                        const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), new THREE.MeshBasicMaterial({ map: plateTex }));
+                        plateMesh.position.set(ax + (ax > 0 ? 0.062 : -0.062), 0.56, -0.24);
+                        plateMesh.rotation.y = ax > 0 ? Math.PI / 2 : -Math.PI / 2;
+                        chair.add(plateMesh);
+                    }
+                });
+
+                return chair;
+            }
+
+            // Build 8 Stadium Rows (A - H) with Step Lights & Center/Side Aisles
+            const numRows = 8;
+            for (let r = 0; r < numRows; r++) {
+                const rowY = r * 0.42;
+                const rowZ = 2.2 + r * 1.65;
+                const rowLetter = ROW_LETTERS[r];
+
+                const riser = new THREE.Mesh(new THREE.BoxGeometry(24.5, Math.max(0.2, rowY + 0.2), 1.65), riserMat);
+                riser.position.set(0, (rowY - 0.2) / 2, rowZ + 0.2);
+                theaterGroup.add(riser);
+
+                // Warm amber step light strip along riser front edge
+                const stepLight = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.045, 0.05), goldLedMat);
+                stepLight.position.set(0, rowY + 0.02, rowZ - 0.6);
+                theaterGroup.add(stepLight);
+
+                // Left & Right seat blocks leaving central aisle
+                const seatCols = [-8.4, -7.45, -6.5, -5.55, -4.6, -3.65, -2.7, -1.75, 1.75, 2.7, 3.65, 4.6, 5.55, 6.5, 7.45, 8.4];
+                seatCols.forEach((sx, cIdx) => {
+                    const showLetter = (cIdx === 7 || cIdx === 8) ? rowLetter : null;
+                    const chair = createRealisticCinemaChair(showLetter);
+                    chair.position.set(sx, rowY, rowZ);
+                    theaterGroup.add(chair);
+                });
+            }
+
+            // Balcony Row
+            const balconyChairCols = [-6.6, -5.65, -4.7, -3.75, -2.8, -1.85, 1.85, 2.8, 3.75, 4.7, 5.65, 6.6];
+            balconyChairCols.forEach(bx => {
+                const bChair = createRealisticCinemaChair(null);
+                bChair.position.set(bx, 6.15, ROOM_L / 2 - 4.4);
+                theaterGroup.add(bChair);
+            });
+
+            // ==========================================
+            // 7. CURVED CINEMA SCREEN, PROJECTION BEAM & LIGHTING
+            // ==========================================
+            const screenGroup = new THREE.Group();
+            screenGroup.position.set(0, 5.8, -15.6);
+            theaterGroup.add(screenGroup);
+
+            // Golden architectural proscenium frame around the screen
+            const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(19.6, 10.2, 0.45), brushedGoldMat);
+            outerFrame.position.set(0, 0, -0.26);
+            screenGroup.add(outerFrame);
+
+            const innerBezel = new THREE.Mesh(new THREE.BoxGeometry(18.8, 9.4, 0.35), darkBronzeMat);
+            innerBezel.position.set(0, 0, -0.16);
+            screenGroup.add(innerBezel);
+
+            // Subtle curved cinema screen geometry
+            const screenW = 18.2, screenH = 8.8;
+            const screenGeo = new THREE.PlaneGeometry(screenW, screenH, 36, 16);
+            const posAttr = screenGeo.attributes.position;
+            for (let i = 0; i < posAttr.count; i++) {
+                const vx = posAttr.getX(i);
+                const normX = vx / (screenW / 2);
+                posAttr.setZ(i, -normX * normX * 0.85);
+            }
+            screenGeo.computeVertexNormals();
+
+            const demoTexture = new THREE.CanvasTexture(demoCanvas);
+            demoTexture.minFilter = THREE.LinearFilter;
+            demoTexture.magFilter = THREE.LinearFilter;
+
+            const screenMat = new THREE.MeshBasicMaterial({ map: demoTexture, side: THREE.FrontSide });
+            const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+            screenGroup.add(screenMesh);
+
+            // Subtle volumetric projection cone from rear booth toward screen
+            const coneGeo = new THREE.CylinderGeometry(0.65, 7.2, 29.5, 24, 1, true);
+            coneGeo.rotateX(Math.PI / 2);
+            const coneMat = new THREE.MeshBasicMaterial({
+                color: 0xffd166,
+                transparent: true,
+                opacity: 0.022,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const projectionBeam = new THREE.Mesh(coneGeo, coneMat);
+            projectionBeam.position.set(0, 7.6, 1.2);
+            projectionBeam.lookAt(0, 5.8, -15.6);
+            theaterGroup.add(projectionBeam);
+
+            // Theater Ambient & Recessed Ceiling Downlights
+            const ambientLight = new THREE.AmbientLight(0x241707, 0.25);
+            scene.add(ambientLight);
+
+            const ceilingLights = [];
+            const downlightCoords = [
+                [-6.5, 13.7, -8], [0, 13.7, -8], [6.5, 13.7, -8],
+                [-6.5, 13.7, 2],  [0, 13.7, 2],  [6.5, 13.7, 2],
+                [-6.5, 13.7, 12], [0, 13.7, 12], [6.5, 13.7, 12]
+            ];
+
+            downlightCoords.forEach(([lx, ly, lz]) => {
+                const ptLight = new THREE.PointLight(0xffa726, state.manualLightLevel, 20, 1.8);
+                ptLight.position.set(lx, ly, lz);
+                scene.add(ptLight);
+                ceilingLights.push(ptLight);
+
+                const trimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.08, 20), brushedGoldMat);
+                trimRing.position.set(lx, 13.86, lz);
+                scene.add(trimRing);
+
+                const bulbMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.09, 20), new THREE.MeshBasicMaterial({ color: 0xa67808 }));
+                bulbMesh.position.set(lx, 13.85, lz);
+                scene.add(bulbMesh);
+            });
+
+            const screenBounceLight = new THREE.PointLight(0xffb703, 2.2, 36, 1.3);
+            screenBounceLight.position.set(0, 5.8, -11.5);
+            scene.add(screenBounceLight);
+
+            // ==========================================
+            // 8. MEDIA PLAYER CONTROLS (DEMO & LOCAL VIDEO)
+            // ==========================================
+            let videoTexture = null;
+
+            function syncPlayPauseUI() {
+                if (state.isPlaying) {
+                    playPauseIcon.className = 'fa-solid fa-pause';
+                } else {
+                    playPauseIcon.className = 'fa-solid fa-play';
+                }
+            }
+
+            playPauseBtn.addEventListener('click', () => {
+                if (state.useProceduralDemo) {
+                    state.isPlaying = !state.isPlaying;
+                    syncPlayPauseUI();
+                } else {
+                    if (videoEl.paused) {
+                        videoEl.play().then(() => {
+                            state.isPlaying = true;
+                            syncPlayPauseUI();
+                        }).catch(() => showToast('Klik lagi untuk memutar video'));
+                    } else {
+                        videoEl.pause();
+                        state.isPlaying = false;
+                        syncPlayPauseUI();
+                    }
+                }
+            });
+
+            volumeSlider.addEventListener('input', () => {
+                const v = parseFloat(volumeSlider.value);
+                videoEl.volume = v;
+                videoEl.muted = v === 0;
+                updateVolumeIcon();
+            });
+
+            muteBtn.addEventListener('click', () => {
+                videoEl.muted = !videoEl.muted;
+                if (!videoEl.muted && videoEl.volume === 0) {
+                    videoEl.volume = 0.7;
+                    volumeSlider.value = 0.7;
+                }
+                updateVolumeIcon();
+            });
+
+            function updateVolumeIcon() {
+                if (videoEl.muted || videoEl.volume === 0) {
+                    volumeIcon.className = 'fa-solid fa-volume-xmark';
+                } else if (videoEl.volume < 0.5) {
+                    volumeIcon.className = 'fa-solid fa-volume-low';
+                } else {
+                    volumeIcon.className = 'fa-solid fa-volume-high';
+                }
+            }
+
+            seekSlider.addEventListener('input', () => {
+                const pct = parseFloat(seekSlider.value) / 100;
+                if (state.useProceduralDemo) {
+                    state.demoTime = pct * state.demoDuration;
+                    timeCurrentEl.textContent = formatTime(state.demoTime);
+                } else if (isFinite(videoEl.duration) && videoEl.duration > 0) {
+                    videoEl.currentTime = pct * videoEl.duration;
+                    timeCurrentEl.textContent = formatTime(videoEl.currentTime);
+                }
+            });
+
+            videoFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                videoEl.src = url;
+                videoEl.load();
+
+                if (!videoTexture) {
+                    videoTexture = new THREE.VideoTexture(videoEl);
+                    videoTexture.minFilter = THREE.LinearFilter;
+                    videoTexture.magFilter = THREE.LinearFilter;
+                }
+
+                state.useProceduralDemo = false;
+                screenMat.map = videoTexture;
+                screenMat.needsUpdate = true;
+                nowPlayingTitle.textContent = file.name;
+
+                videoEl.play().then(() => {
+                    state.isPlaying = true;
+                    syncPlayPauseUI();
+                    showToast(`Memutar: ${file.name}`, 'fa-play-circle text-amber-400');
+                }).catch(() => {
+                    state.isPlaying = false;
+                    syncPlayPauseUI();
+                    showToast('Video dimuat, tekan Play untuk memulai');
+                });
+            });
+
+            demoTrailerBtn.addEventListener('click', () => {
+                videoEl.pause();
+                state.useProceduralDemo = true;
+                state.isPlaying = true;
+                state.demoTime = 0;
+                screenMat.map = demoTexture;
+                screenMat.needsUpdate = true;
+                nowPlayingTitle.textContent = 'Trailer Sinematik — Golden Odyssey';
+                syncPlayPauseUI();
+                showToast('Kembali ke Trailer Sinematik Bawaan');
+            });
+
+            dimmerSlider.addEventListener('input', () => {
+                state.manualLightLevel = parseFloat(dimmerSlider.value);
+            });
+
+            fullscreenBtn.addEventListener('click', () => {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                } else {
+                    document.exitFullscreen().catch(() => {});
+                }
+            });
+
+            toggleHudBtn.addEventListener('click', () => {
+                state.uiHidden = true;
+                topHud.classList.add('opacity-0', 'pointer-events-none');
+                bottomHud.classList.add('opacity-0', 'pointer-events-none');
+                showHudBtn.classList.remove('hidden');
+            });
+
+            showHudBtn.addEventListener('click', () => {
+                state.uiHidden = false;
+                topHud.classList.remove('opacity-0', 'pointer-events-none');
+                bottomHud.classList.remove('opacity-0', 'pointer-events-none');
+                showHudBtn.classList.add('hidden');
+            });
+
+            // ==========================================
+            // 9. ANDROID & iOS GYROSCOPE HEAD-TRACKING
+            // ==========================================
+            const setObjectQuaternion = (function () {
+                const zee = new THREE.Vector3(0, 0, 1);
+                const euler = new THREE.Euler();
+                const q0 = new THREE.Quaternion();
+                const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+                const yawQuat = new THREE.Quaternion();
+                const yAxis = new THREE.Vector3(0, 1, 0);
+                const forwardVec = new THREE.Vector3();
+
+                return function (quaternion, alpha, beta, gamma, orient, yawOffset, outHeadingObj) {
+                    euler.set(beta, alpha, -gamma, 'YXZ');
+                    quaternion.setFromEuler(euler);
+                    quaternion.multiply(q1);
+                    quaternion.multiply(q0.setFromAxisAngle(zee, -orient));
+                    if (outHeadingObj) {
+                        forwardVec.set(0, 0, -1).applyQuaternion(quaternion);
+                        outHeadingObj.heading = Math.atan2(-forwardVec.x, -forwardVec.z);
+                    }
+                    yawQuat.setFromAxisAngle(yAxis, yawOffset);
+                    quaternion.premultiply(yawQuat);
+                };
+            })();
+
+            function shortestAngleDelta(current, target) {
+                const twoPi = Math.PI * 2;
+                let diff = (target - current) % twoPi;
+                if (diff > Math.PI) diff -= twoPi;
+                if (diff < -Math.PI) diff += twoPi;
+                return diff;
+            }
+
+            function updateScreenAngle() {
+                if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+                    state.screenAngle = THREE.MathUtils.degToRad(window.screen.orientation.angle);
+                } else if (typeof window.orientation === 'number') {
+                    state.screenAngle = THREE.MathUtils.degToRad(window.orientation);
+                } else {
+                    state.screenAngle = 0;
+                }
+            }
+            window.addEventListener('orientationchange', updateScreenAngle);
+            updateScreenAngle();
+
+            const headingScratch = { heading: 0 };
+
+            function onDeviceOrientation(e) {
+                if (!state.gyroEnabled) return;
+                if (e.alpha === null || e.beta === null || e.gamma === null) return;
+
+                state.rawAlpha = THREE.MathUtils.degToRad(e.alpha);
+                state.rawBeta  = THREE.MathUtils.degToRad(e.beta);
+                state.rawGamma = THREE.MathUtils.degToRad(e.gamma);
+
+                if (!state.hasFilteredAngles) {
+                    state.filteredAlpha = state.rawAlpha;
+                    state.filteredBeta = state.rawBeta;
+                    state.filteredGamma = state.rawGamma;
+                    state.hasFilteredAngles = true;
+                } else {
+                    const angleSmooth = 0.24;
+                    state.filteredAlpha += shortestAngleDelta(state.filteredAlpha, state.rawAlpha) * angleSmooth;
+                    state.filteredBeta += shortestAngleDelta(state.filteredBeta, state.rawBeta) * angleSmooth;
+                    state.filteredGamma += shortestAngleDelta(state.filteredGamma, state.rawGamma) * angleSmooth;
+                }
+
+                if (!state.gyroHasData || state.needsRecenter) {
+                    setObjectQuaternion(
+                        state.targetGyroQuat,
+                        state.filteredAlpha,
+                        state.filteredBeta,
+                        state.filteredGamma,
+                        state.screenAngle,
+                        0,
+                        headingScratch
+                    );
+                    state.gyroYawOffset = -headingScratch.heading;
+                    state.targetGyroYawOffset = state.gyroYawOffset;
+                    state.needsRecenter = false;
+
+                    if (!state.gyroHasData) {
+                        setObjectQuaternion(
+                            state.targetGyroQuat,
+                            state.filteredAlpha,
+                            state.filteredBeta,
+                            state.filteredGamma,
+                            state.screenAngle,
+                            state.gyroYawOffset,
+                            null
+                        );
+                        state.smoothedGyroQuat.copy(state.targetGyroQuat);
+                        state.hasSmoothedGyroQuat = true;
+                        state.gyroHasData = true;
+                    }
+                }
+            }
+
+            function updateGyroBadge(active) {
+                if (active) {
+                    gyroBtn.classList.add('bg-amber-500', 'text-stone-950', 'gyro-active-glow');
+                    gyroBtn.classList.remove('text-amber-300');
+                    gyroBtnLabel.textContent = 'Gyro Aktif';
+                    gyroDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+                    gyroStatusText.textContent = 'Giroskop 360° Aktif';
+                } else {
+                    gyroBtn.classList.remove('bg-amber-500', 'text-stone-950', 'gyro-active-glow');
+                    gyroBtn.classList.add('text-amber-300');
+                    gyroBtnLabel.textContent = 'Gyro HP';
+                    gyroDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-500/50';
+                    gyroStatusText.textContent = 'Sentuh / Geser 360°';
+                }
+            }
+
+            async function toggleGyro(forceOn = false) {
+                if (state.gyroEnabled && !forceOn) {
+                    state.gyroEnabled = false;
+                    state.hasSmoothedGyroQuat = false;
+                    window.removeEventListener('deviceorientation', onDeviceOrientation, true);
+                    window.removeEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+                    updateGyroBadge(false);
+                    showToast('Gyro HP dimatikan');
+                    return;
+                }
+
+                if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+                    try {
+                        const res = await DeviceOrientationEvent.requestPermission();
+                        if (res !== 'granted') {
+                            showToast('Izin sensor ditolak browser');
+                            return;
+                        }
+                    } catch (err) {
+                        showToast('Gagal meminta izin sensor');
+                        return;
+                    }
+                }
+
+                state.gyroEnabled = true;
+                state.gyroHasData = false;
+                state.hasFilteredAngles = false;
+                state.hasSmoothedGyroQuat = false;
+                state.needsRecenter = true;
+                updateScreenAngle();
+                window.addEventListener('deviceorientation', onDeviceOrientation, true);
+                window.addEventListener('deviceorientationabsolute', onDeviceOrientation, true);
+                updateGyroBadge(true);
+                showToast('Gyro HP Aktif! Gerakkan HP Anda 360°', 'fa-compass text-amber-400');
+
+                setTimeout(() => {
+                    if (state.gyroEnabled && !state.gyroHasData) {
+                        showToast('Sensor Gyro belum mengirim data (Pastikan buka via HTTPS & izinkan sensor)', 'fa-triangle-exclamation text-amber-400');
+                    }
+                }, 1600);
+            }
+
+            gyroBtn.addEventListener('click', () => toggleGyro(false));
+
+            function recenterView() {
+                const preset = SEAT_PRESETS[state.currentSeat] || SEAT_PRESETS.vip;
+                state.targetYaw = 0;
+                state.targetPitch = preset.pitch;
+                state.needsRecenter = true;
+                showToast('Arah pandangan di-reset lurus ke layar');
+            }
+            document.getElementById('recenter-btn').addEventListener('click', recenterView);
+            document.getElementById('cardboard-recenter-btn').addEventListener('click', recenterView);
+
+            // ==========================================
+            // 10. SEAT SWITCHER, TOUCH DRAG, CARDBOARD & WEBXR
+            // ==========================================
+            document.querySelectorAll('.seat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const key = btn.dataset.seat;
+                    const preset = SEAT_PRESETS[key];
+                    if (!preset) return;
+                    state.currentSeat = key;
+                    state.targetSeatPos.copy(preset.pos);
+                    state.targetYaw = 0;
+                    state.targetPitch = preset.pitch;
+                    state.needsRecenter = true;
+
+                    document.querySelectorAll('.seat-btn').forEach(b => {
+                        b.className = 'seat-btn px-2 py-1 rounded-xl text-[11px] font-medium text-amber-100/80 hover:bg-white/10 transition';
+                    });
+                    btn.className = 'seat-btn px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500 text-stone-950 shadow transition';
+                    showToast(`Pindah ke ${preset.label}`, 'fa-couch text-amber-400');
+                });
+            });
+
+            function startDrag(x, y) {
+                state.isDragging = true;
+                state.prevX = x;
+                state.prevY = y;
+            }
+
+            function moveDrag(x, y) {
+                if (!state.isDragging) return;
+                const dx = x - state.prevX;
+                const dy = y - state.prevY;
+                state.prevX = x;
+                state.prevY = y;
+
+                if (state.gyroEnabled && state.gyroHasData) {
+                    state.targetGyroYawOffset += dx * 0.0035;
+                } else {
+                    state.targetYaw += dx * 0.0035;
+                    state.targetPitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, state.targetPitch + dy * 0.0035));
+                }
+            }
+
+            function endDrag() {
+                state.isDragging = false;
+            }
+
+            renderer.domElement.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', endDrag);
+
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    startDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 1) {
+                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', endDrag);
+
+            // Cardboard Split-Screen VR Mode
+            function setCardboardMode(enabled) {
+                state.isCardboardMode = enabled;
+                if (enabled) {
+                    cardboardDivider.style.display = 'block';
+                    cardboardControls.style.display = 'flex';
+                    topHud.classList.add('hidden');
+                    bottomHud.classList.add('hidden');
+                    showHudBtn.classList.add('hidden');
+                    if (!state.gyroEnabled) {
+                        toggleGyro(true);
+                    }
+                    if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                        document.documentElement.requestFullscreen().catch(() => {});
+                    }
+                } else {
+                    cardboardDivider.style.display = 'none';
+                    cardboardControls.style.display = 'none';
+                    if (!state.uiHidden) {
+                        topHud.classList.remove('hidden');
+                        bottomHud.classList.remove('hidden');
+                    }
+                    renderer.setScissorTest(false);
+                    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
+                }
+            }
+
+            cardboardBtn.addEventListener('click', () => setCardboardMode(true));
+            exitCardboardBtn.addEventListener('click', () => setCardboardMode(false));
+
+            ipdSlider.addEventListener('input', () => {
+                stereoCamera.eyeSep = parseFloat(ipdSlider.value);
+            });
+
+            // WebXR Headset Support
+            let currentXrSession = null;
+            webxrBtn.addEventListener('click', async () => {
+                if (!navigator.xr) {
+                    showToast('WebXR tidak tersedia, gunakan mode Cardboard VR', 'fa-vr-cardboard text-amber-400');
+                    return;
+                }
+                if (currentXrSession) {
+                    await currentXrSession.end();
+                    return;
+                }
+                try {
+                    const supported = await navigator.xr.isSessionSupported('immersive-vr');
+                    if (!supported) {
+                        showToast('Headset WebXR tidak terdeteksi, coba Cardboard VR', 'fa-vr-cardboard text-amber-400');
+                        return;
+                    }
+                    const session = await navigator.xr.requestSession('immersive-vr', {
+                        optionalFeatures: ['local-floor', 'bounded-floor']
+                    });
+                    currentXrSession = session;
+                    renderer.xr.setSession(session);
+                    session.addEventListener('end', () => {
+                        currentXrSession = null;
+                    });
+                } catch (err) {
+                    showToast('Gagal membuka sesi WebXR');
+                }
+            });
+
+            // Responsive Resize Handler
+            window.addEventListener('resize', () => {
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+                renderer.setSize(w, h);
+                if (!state.isCardboardMode) {
+                    renderer.setViewport(0, 0, w, h);
+                }
+            });
+
+            // ==========================================
+            // 11. MAIN RENDER LOOP (SMOOTH & PRE-WARMED)
+            // ==========================================
+            const clock = new THREE.Clock();
+            const manualEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+            // Pre-compile shaders & render first frame on init to prevent first-turn stutter
+            renderDemoFrame(0);
+            demoTexture.needsUpdate = true;
+            renderer.compile(scene, camera);
+            renderer.render(scene, camera);
+            clock.getDelta();
+
+            function renderLoop() {
+                const delta = Math.min(clock.getDelta(), 0.05);
+
+                if (state.useProceduralDemo) {
+                    if (state.isPlaying) {
+                        state.demoTime = (state.demoTime + delta) % state.demoDuration;
+                    }
+                    renderDemoFrame(state.demoTime);
+                    demoTexture.needsUpdate = true;
+                    seekSlider.value = (state.demoTime / state.demoDuration) * 100;
+                    timeCurrentEl.textContent = formatTime(state.demoTime);
+                    timeDurationEl.textContent = formatTime(state.demoDuration);
+                } else if (isFinite(videoEl.duration) && videoEl.duration > 0) {
+                    seekSlider.value = (videoEl.currentTime / videoEl.duration) * 100;
+                    timeCurrentEl.textContent = formatTime(videoEl.currentTime);
+                    timeDurationEl.textContent = formatTime(videoEl.duration);
+                }
+
+                // Theater Lighting Dimmer
+                const targetLight = state.manualLightLevel;
+                state.currentLightIntensity += (targetLight - state.currentLightIntensity) * Math.min(1, delta * 8);
+                ceilingLights.forEach(l => {
+                    l.intensity = state.currentLightIntensity;
+                });
+                ambientLight.intensity = 0.1 + state.currentLightIntensity * 0.42;
+
+                // Camera Rig Smooth Seat Movement & Head Rotation
+                cameraRig.position.lerp(state.targetSeatPos, Math.min(1, delta * 8));
+
+                if (state.gyroEnabled && state.gyroHasData && state.hasFilteredAngles) {
+                    state.gyroYawOffset += shortestAngleDelta(state.gyroYawOffset, state.targetGyroYawOffset) * Math.min(1, delta * 18);
+                    setObjectQuaternion(
+                        state.targetGyroQuat,
+                        state.filteredAlpha,
+                        state.filteredBeta,
+                        state.filteredGamma,
+                        state.screenAngle,
+                        state.gyroYawOffset,
+                        null
+                    );
+                    if (!state.hasSmoothedGyroQuat) {
+                        state.smoothedGyroQuat.copy(state.targetGyroQuat);
+                        state.hasSmoothedGyroQuat = true;
+                    } else {
+                        const slerpFactor = 1 - Math.exp(-16 * delta);
+                        state.smoothedGyroQuat.slerp(state.targetGyroQuat, slerpFactor);
+                    }
+                    camera.quaternion.copy(state.smoothedGyroQuat);
+                } else {
+                    const lookFactor = 1 - Math.exp(-14 * delta);
+                    state.yaw += (state.targetYaw - state.yaw) * lookFactor;
+                    state.pitch += (state.targetPitch - state.pitch) * lookFactor;
+                    manualEuler.set(state.pitch, state.yaw, 0, 'YXZ');
+                    camera.quaternion.setFromEuler(manualEuler);
+                }
+
+                if (renderer.xr.isPresenting) {
+                    renderer.render(scene, camera);
+                } else if (state.isCardboardMode) {
+                    const w = window.innerWidth;
+                    const h = window.innerHeight;
+                    const halfW = w / 2;
+
+                    camera.updateMatrixWorld();
+                    stereoCamera.update(camera);
+
+                    renderer.setScissorTest(true);
+                    renderer.setScissor(0, 0, halfW, h);
+                    renderer.setViewport(0, 0, halfW, h);
+                    renderer.render(scene, stereoCamera.cameraL);
+
+                    renderer.setScissor(halfW, 0, halfW, h);
+                    renderer.setViewport(halfW, 0, halfW, h);
+                    renderer.render(scene, stereoCamera.cameraR);
+                    renderer.setScissorTest(false);
+                } else {
+                    renderer.render(scene, camera);
+                }
+            }
+
+            renderer.setAnimationLoop(renderLoop);
+        })();
+    </script>
+</body>
+</html>

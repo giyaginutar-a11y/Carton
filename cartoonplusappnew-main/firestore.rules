@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function roomDoc(roomId) {
+      return get(/databases/$(database)/documents/watchPartyRooms/$(roomId));
+    }
+
+    function isMember(roomId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/watchPartyRooms/$(roomId))
+        && roomDoc(roomId).data.status != 'closed'
+        && exists(
+          /databases/$(database)/documents/watchPartyRooms/$(roomId)/participants/$(request.auth.uid)
+        );
+    }
+
+    match /watchPartyRooms/{roomId} {
+      function participantPath(uid) {
+        return /databases/$(database)/documents/watchPartyRooms/$(roomId)/participants/$(uid);
+      }
+
+      function isParticipantCountMutation() {
+        let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+        let previousCount = resource.data.get('participantCount', 0);
+        let maximum = resource.data.get('maxParticipants', 50);
+        let memberPath = participantPath(request.auth.uid);
+        let previousSeats = resource.data.get('seatAssignments', {});
+        let nextSeats = request.resource.data.get('seatAssignments', {});
+        let seatsChanged = changedKeys.hasAny(['seatAssignments']);
+        let count = request.resource.data.get('participantCount', -1);
+        let oldSeat = exists(memberPath)
+          ? get(memberPath).data.get('seatId', '')
+          : '';
+        let joining = !exists(memberPath)
+          && existsAfter(memberPath)
+          && count <= maximum
+          && (resource.data.keys().hasAny(['participantCount'])
+            ? count == previousCount + 1
+            : count >= 1);
+        let leaving = exists(memberPath)
+          && !existsAfter(memberPath)
+          && (resource.data.keys().hasAny(['participantCount'])
+            ? count == previousCount - 1
+            : count >= 0);
+
+        return signedIn()
+          && changedKeys.hasOnly(['participantCount', 'seatAssignments'])
+          && count is int
+          && count >= 0
+          && count <= maximum
+          && (!seatsChanged
+            || (leaving
+              && previousSeats is map
+              && nextSeats is map
+              && oldSeat != ''
+              && previousSeats.get(oldSeat, null) == request.auth.uid
+              && !nextSeats.keys().hasAny([oldSeat])
+              && nextSeats.diff(previousSeats).affectedKeys().hasOnly([oldSeat])))
+          && (joining || leaving);
+      }
+
+      function isCinemaSeatMutation() {
+        let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+        let previousSeats = resource.data.get('seatAssignments', {});
+        let nextSeats = request.resource.data.get('seatAssignments', {});
+        let participantBefore = get(participantPath(request.auth.uid));
+        let participantAfter = getAfter(participantPath(request.auth.uid));
+        let previousSeat = participantBefore.data.get('seatId', '');
+        let nextSeat = participantAfter.data.get('seatId', '');
+        let validNextSeat = nextSeat == '' || (nextSeat is string && nextSeat.matches('^[A-H]([1-9]|1[0-6])$'));
+        let allowedDiffKeys = previousSeat == ''
+          ? (nextSeat == '' ? [] : [nextSeat])
+          : (nextSeat == '' ? [previousSeat] : [previousSeat, nextSeat]);
+
+        return signedIn()
+          && changedKeys.hasOnly(['seatAssignments'])
+          && exists(participantPath(request.auth.uid))
+          && previousSeats is map
+          && nextSeats is map
+          && validNextSeat
+          && (nextSeat == '' || (
+            (previousSeats.get(nextSeat, null) == null || previousSeats.get(nextSeat, null) == request.auth.uid)
+            && nextSeats.get(nextSeat, null) == request.auth.uid
+          ))
+          && (previousSeat == '' || previousSeat == nextSeat || !nextSeats.keys().hasAny([previousSeat]))
+          && nextSeats.diff(previousSeats).affectedKeys().hasOnly(allowedDiffKeys)
+          && resource.data.get('status', 'waiting') != 'closed'
+          && resource.data.get('cinema3dEnabled', false) == true;
+      }
+
+      allow create: if signedIn()
+        && request.resource.data.hostUid == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.visibility in ['public', 'private']
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.movie is map
+        && request.resource.data.code == roomId
+        && request.resource.data.currentSeason is int
+        && request.resource.data.currentSeason >= 1
+        && request.resource.data.currentEpisode is int
+        && request.resource.data.currentEpisode >= 1
+        && request.resource.data.maxParticipants is int
+        && request.resource.data.maxParticipants >= 2
+        && request.resource.data.maxParticipants <= 50
+        && request.resource.data.participantCount == 0
+        && request.resource.data.passwordSalt is string
+        && request.resource.data.passwordHash is string
+        && request.resource.data.passwordSalt.size() <= 64
+        && request.resource.data.passwordHash.size() <= 64
+        && request.resource.data.get('cinema3dEnabled', false) is bool
+        && request.resource.data.get('seatAssignments', {}) is map
+        && (request.resource.data.visibility != 'private'
+          || (request.resource.data.passwordSalt.size() > 0 && request.resource.data.passwordHash.size() > 0));
+
+      // Jika room private perlu dibaca sebelum join via code, biarkan;
+      // jika ingin lebih ketat, hapus `|| resource.data.code == roomId`
+      allow get: if signedIn()
+        && (resource == null || resource.data.visibility == 'public' || resource.data.code == roomId);
+
+      allow list: if signedIn()
+        && resource.data.visibility == 'public';
+
+      allow update: if signedIn() && (
+        (resource.data.hostUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'startedAt', 'playbackId', 'playbackAction', 'playbackPosition', 'playbackBy',
+            'currentSeason', 'currentEpisode', 'hostName'
+          ])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'playbackId', 'playbackAction', 'playbackPosition', 'playbackBy'
+          ]) || request.resource.data.playbackBy == request.auth.uid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['hostName'])
+            || request.resource.data.hostName is string)
+          && request.resource.data.currentSeason >= 1
+          && request.resource.data.currentEpisode >= 1)
+        || isParticipantCountMutation()
+        || isCinemaSeatMutation()
+      );
+
+      allow delete: if signedIn() && resource.data.hostUid == request.auth.uid;
+
+      match /participants/{participantId} {
+        allow read: if isMember(roomId)
+          || (signedIn()
+            && participantId == request.auth.uid
+            && roomDoc(roomId).data.status != 'closed');
+
+        allow create: if signedIn()
+          && participantId == request.auth.uid
+          && roomDoc(roomId).data.status != 'closed'
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 24
+          && request.resource.data.avatarType in ['fox', 'boy', 'girl', 'custom']
+          && request.resource.data.avatarData is string
+          && request.resource.data.avatarData.matches('^(|data:image/jpeg;base64,.*)$')
+          && request.resource.data.avatarData.size() <= 245000
+          && request.resource.data.get('voiceState', 'offline') in ['offline', 'mic', 'listening', 'muted']
+          && !exists(participantPath(participantId));
+
+        allow update: if signedIn()
+          && participantId == request.auth.uid
+          && roomDoc(roomId).data.status != 'closed'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'avatarType', 'avatarData', 'voiceState', 'seatId'
+          ])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 24
+          && request.resource.data.avatarType in ['fox', 'boy', 'girl', 'custom']
+          && request.resource.data.avatarData is string
+          && request.resource.data.avatarData.matches('^(|data:image/jpeg;base64,.*)$')
+          && request.resource.data.avatarData.size() <= 245000
+          && request.resource.data.get('voiceState', 'offline') in ['offline', 'mic', 'listening', 'muted']
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['seatId'])
+            || request.resource.data.seatId == ''
+            || getAfter(/databases/$(database)/documents/watchPartyRooms/$(roomId)).data
+              .get('seatAssignments', {}).get(request.resource.data.seatId, null) == participantId);
+
+        allow delete: if signedIn()
+          && (roomDoc(roomId).data.hostUid == request.auth.uid
+            || participantId == request.auth.uid);
+      }
+
+      match /messages/{messageId} {
+        function validReactionUpdate() {
+          let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+          let oldReactions = resource.data.get('reactions', {});
+          let newReactions = request.resource.data.get('reactions', {});
+          let userReaction = newReactions.get(request.auth.uid, null);
+          return changedKeys.hasOnly(['reactions'])
+            && oldReactions is map
+            && newReactions is map
+            && newReactions.diff(oldReactions).affectedKeys().hasOnly([request.auth.uid])
+            && (userReaction == null || userReaction in ['❤️', '😂', '👍', '😮']);
+        }
+
+        allow read: if isMember(roomId);
+        allow create: if isMember(roomId)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.avatarType in ['fox', 'boy', 'girl', 'custom']
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && (!request.resource.data.keys().hasAny(['replyToId'])
+            || (request.resource.data.replyToId is string
+              && request.resource.data.replyToId.size() <= 150
+              && request.resource.data.replyToName is string
+              && request.resource.data.replyToName.size() <= 24
+              && request.resource.data.replyToText is string
+              && request.resource.data.replyToText.size() <= 120))
+          && (!request.resource.data.keys().hasAny(['isSystem'])
+            || (request.resource.data.isSystem == true
+              && roomDoc(roomId).data.hostUid == request.auth.uid));
+        allow update: if isMember(roomId) && validReactionUpdate();
+        allow delete: if signedIn()
+          && roomDoc(roomId).data.hostUid == request.auth.uid;
+      }
+    }
+
+    match /server6/{tmdbId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null
+        && request.auth.token.email == "admin@example.com";
+    }
+  }
+}

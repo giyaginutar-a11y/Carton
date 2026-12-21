@@ -1,0 +1,16 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Compile Android debug Kotlin",
+			"type": "shell",
+			"command": "gradle",
+			"args": [
+				":app:compileDebugKotlin"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

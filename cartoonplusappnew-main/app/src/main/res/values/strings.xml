@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Cartoon+</string>
+    <string name="search_hint">Search movies, TV shows...</string>
+    <string name="popular">Popular</string>
+    <string name="top_rated">Top Rated</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="upcoming">Upcoming</string>
+    <string name="play">Play</string>
+    <string name="info">More Info</string>
+    <string name="servers">Servers</string>
+    <string name="retry">Retry</string>
+</resources>

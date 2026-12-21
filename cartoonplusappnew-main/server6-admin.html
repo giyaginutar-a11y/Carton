@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server 6 | Pengelola Link</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111512; --panel: #1a211c; --line: #354238; --text: #edf2e8; --muted: #a7b3a6; --lime: #c5ed70; --coral: #ff896f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--text); background: radial-gradient(ellipse at 85% 0%, #344632 0, transparent 38%), var(--bg); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+    main { width: min(1120px, 100% - 32px); margin: 0 auto; padding: 30px 0 64px; }
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 8px 0 24px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: clamp(26px, 5vw, 42px); line-height: 1.05; }
+    h2 { margin: 0 0 16px; font-size: 18px; }
+    p { margin: 6px 0 0; color: var(--muted); }
+    .eyebrow { margin-bottom: 8px; color: var(--lime); font-size: 12px; font-weight: 750; text-transform: uppercase; }
+    .status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .status::before { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); content: ""; }
+    .status[data-ready="true"]::before { background: var(--lime); }
+    .grid { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.4fr); gap: 20px; padding-top: 20px; align-items: start; }
+    section { min-width: 0; padding: 20px; border: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 92%, transparent); }
+    .stack { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+    input, select, button { min-width: 0; min-height: 42px; border: 1px solid var(--line); border-radius: 4px; font: inherit; }
+    input, select { width: 100%; padding: 9px 11px; color: var(--text); background: #101511; }
+    input:focus, select:focus { outline: 2px solid var(--lime); outline-offset: 1px; }
+    button { padding: 9px 13px; color: #161b12; background: var(--lime); border-color: var(--lime); font-weight: 700; cursor: pointer; }
+    button.secondary { color: var(--text); background: #232c25; border-color: var(--line); }
+    button:disabled { cursor: wait; opacity: .55; }
+    .row { display: flex; gap: 8px; align-items: end; }
+    .row > * { flex: 1; }
+    .row button { flex: 0 0 auto; }
+    .rule { height: 1px; margin: 18px 0; background: var(--line); }
+    .hint, .message { color: var(--muted); font-size: 13px; }
+    .message { min-height: 20px; margin-top: 10px; }
+    .message[data-error="true"] { color: var(--coral); }
+    .results { display: grid; gap: 7px; max-height: 270px; overflow: auto; }
+    .result { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; text-align: left; color: var(--text); background: #202821; border-color: var(--line); }
+    .result small { display: block; color: var(--muted); font-weight: 400; }
+    .editor { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .editor[hidden] { display: none; }
+    .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 20px 0 10px; }
+    .section-heading h3 { margin: 0; font-size: 15px; }
+    .season { margin-top: 12px; padding: 14px; border-left: 2px solid var(--lime); background: #151b16; }
+    .season-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .episodes { display: grid; gap: 8px; }
+    .episode { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; align-items: center; }
+    .episode span { color: var(--muted); font-size: 13px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+    details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+    summary { color: var(--muted); cursor: pointer; font-size: 13px; }
+    @media (max-width: 760px) { main { width: min(100% - 20px, 560px); padding-top: 20px; } header { align-items: flex-start; flex-direction: column; } .grid { grid-template-columns: 1fr; gap: 12px; } section { padding: 16px; } }
+    @media (max-width: 420px) { .row { align-items: stretch; flex-direction: column; } .row button { width: 100%; } .episode { grid-template-columns: 1fr; gap: 4px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div><div class="eyebrow">Cartoon+</div><h1>Pengelola Server 6</h1><p>Atur ID TMDB dan link embed film atau episode.</p></div>
+      <div id="connectionStatus" class="status">Firebase belum tersambung</div>
+    </header>
+
+    <div class="grid">
+      <section>
+        <h2>Akses admin</h2>
+        <div class="stack">
+          <label>Email admin<input id="email" type="email" autocomplete="username"></label>
+          <label>Password<input id="password" type="password" autocomplete="current-password"></label>
+          <div class="row"><button id="connectButton" class="secondary" type="button">Hubungkan Firebase</button><button id="authButton" type="button">Masuk</button></div>
+        </div>
+        <details>
+          <summary>Konfigurasi Firebase Web</summary>
+          <p class="hint">Isi dari Firebase Console → Project settings → Your apps → Web app.</p>
+          <div class="stack" style="margin-top:12px">
+            <label>API key<input id="apiKey" autocomplete="off"></label>
+            <label>Auth domain<input id="authDomain" placeholder="project-id.firebaseapp.com" autocomplete="off"></label>
+            <label>Project ID<input id="projectId" autocomplete="off"></label>
+            <label>App ID<input id="appId" autocomplete="off"></label>
+          </div>
+        </details>
+        <div id="authMessage" class="message" role="status"></div>
+      </section>
+
+      <section>
+        <h2>Cari TMDB</h2>
+        <div class="stack">
+          <div class="row"><label>Nama film / serial<input id="searchQuery" placeholder="Contoh: One Piece" autocomplete="off"></label><button id="searchButton" type="button">Cari</button></div>
+          <label>TMDB API read access token<input id="tmdbToken" type="password" autocomplete="off" placeholder="Token TMDB, hanya untuk sesi ini"></label>
+        </div>
+        <div id="searchMessage" class="message" role="status"></div>
+        <div id="searchResults" class="results"></div>
+
+        <div id="editor" class="editor" hidden>
+          <div class="section-heading"><h3>Data Server 6</h3><span id="recordStatus" class="hint"></span></div>
+          <div class="stack">
+            <div class="row">
+              <label>Jenis<select id="mediaType"><option value="movie">Film</option><option value="tv">Serial TV</option></select></label>
+              <label>TMDB ID<input id="tmdbId" inputmode="numeric" autocomplete="off"></label>
+              <button id="loadIdButton" class="secondary" type="button">Muat ID</button>
+            </div>
+            <label>Judul<input id="mediaTitle" autocomplete="off"></label>
+            <div id="movieLinkField"><label>Link embed film<input id="movieUrl" type="url" placeholder="https://..." autocomplete="url"></label></div>
+          </div>
+          <div id="seriesEditor" hidden>
+            <div class="section-heading"><h3>Link episode</h3><span id="seasonHint" class="hint"></span></div>
+            <div id="seasonList"></div>
+          </div>
+          <div class="actions"><button id="saveButton" type="button">Simpan ke Firebase</button></div>
+          <div id="saveMessage" class="message" role="status"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { getApps, initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+    let auth;
+    let db;
+    let originalDocId = null;
+
+    function setMessage(id, text, isError = false) {
+      const target = $(id);
+      target.textContent = text;
+      target.dataset.error = String(isError);
+    }
+
+    function readConfig() {
+      return Object.fromEntries(["apiKey", "authDomain", "projectId", "appId"].map((key) => [key, $(key).value.trim()]));
+    }
+
+    function connectFirebase() {
+      const config = readConfig();
+      if (Object.values(config).some((value) => !value)) throw new Error("Lengkapi konfigurasi Firebase Web.");
+      localStorage.setItem("server6FirebaseConfig", JSON.stringify(config));
+      const app = getApps().find((item) => item.name === "server6-admin") || initializeApp(config, "server6-admin");
+      auth = getAuth(app);
+      db = getFirestore(app);
+      $("connectionStatus").textContent = `Firebase: ${config.projectId}`;
+      $("connectionStatus").dataset.ready = "true";
+      setMessage("authMessage", "Firebase siap. Masuk dengan akun admin.");
+    }
+
+    function loadSavedConfig() {
+      try {
+        const config = JSON.parse(localStorage.getItem("server6FirebaseConfig") || "{}");
+        for (const [key, value] of Object.entries(config)) if ($(key)) $(key).value = value;
+      } catch { /* Ignore invalid local settings. */ }
+    }
+
+    async function requireDatabase() {
+      if (!db || !auth?.currentUser) throw new Error("Hubungkan Firebase dan masuk sebagai admin terlebih dahulu.");
+    }
+
+    async function tmdbRequest(path) {
+      const token = $("tmdbToken").value.trim();
+      if (!token) throw new Error("Masukkan TMDB API read access token untuk mencari judul.");
+      const response = await fetch(`https://api.themoviedb.org/3/${path}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      });
+      if (!response.ok) throw new Error(`TMDB mengembalikan status ${response.status}.`);
+      return response.json();
+    }
+
+    function titleFor(result, type) {
+      return result.title || result.name || result.original_title || result.original_name || `${type} ${result.id}`;
+    }
+
+    async function searchTmdb() {
+      setMessage("searchMessage", "Mencari...");
+      $("searchResults").replaceChildren();
+      try {
+        const query = encodeURIComponent($("searchQuery").value.trim());
+        if (!query) throw new Error("Masukkan judul yang ingin dicari.");
+        const [movies, shows] = await Promise.all(["movie", "tv"].map(async (type) => {
+          const data = await tmdbRequest(`search/${type}?query=${query}&include_adult=false&language=id-ID`);
+          return (data.results || []).slice(0, 8).map((item) => ({ ...item, media_type: type }));
+        }));
+        const results = [...movies, ...shows].sort((a, b) => (b.popularity || 0) - (a.popularity || 0)).slice(0, 12);
+        if (!results.length) setMessage("searchMessage", "Tidak ada hasil.");
+        else setMessage("searchMessage", `${results.length} hasil ditemukan.`);
+        for (const result of results) {
+          const type = result.media_type;
+          const button = document.createElement("button");
+          button.className = "result";
+          button.type = "button";
+          const label = document.createElement("span");
+          label.textContent = titleFor(result, type);
+          const sub = document.createElement("small");
+          const year = (result.release_date || result.first_air_date || "").slice(0, 4);
+          sub.textContent = `TMDB ${result.id} · ${type === "tv" ? "Serial TV" : "Film"}${year ? ` · ${year}` : ""}`;
+          label.append(sub);
+          button.append(label, document.createTextNode("Pilih →"));
+          button.addEventListener("click", () => loadMedia(String(result.id), type, titleFor(result, type)));
+          $("searchResults").append(button);
+        }
+      } catch (error) {
+        setMessage("searchMessage", error.message || "Pencarian gagal.", true);
+      }
+    }
+
+    function addEpisodeInput(seasonNumber, episodeNumber, value = "") {
+      const list = $(`episodes-${seasonNumber}`);
+      if (!list || list.querySelector(`[data-episode="${episodeNumber}"]`)) return;
+      const row = document.createElement("label");
+      row.className = "episode";
+      const number = document.createElement("span");
+      number.textContent = `Episode ${episodeNumber}`;
+      const input = document.createElement("input");
+      input.type = "url";
+      input.placeholder = `Link embed episode ${episodeNumber}`;
+      input.value = value;
+      input.dataset.episode = String(episodeNumber);
+      input.dataset.season = String(seasonNumber);
+      input.autocomplete = "url";
+      row.append(number, input);
+      list.append(row);
+    }
+
+    function renderSeasons(seasons, stored = {}) {
+      const container = $("seasonList");
+      container.replaceChildren();
+      $("seasonHint").textContent = `${seasons.length} season dari TMDB`;
+      for (const season of seasons) {
+        const number = Number(season.season_number);
+        if (!number) continue;
+        const section = document.createElement("div");
+        section.className = "season";
+        const heading = document.createElement("div");
+        heading.className = "season-title";
+        const title = document.createElement("strong");
+        title.textContent = season.name || `Season ${number}`;
+        const count = document.createElement("span");
+        count.className = "hint";
+        count.textContent = `${season.episode_count || 0} episode di TMDB`;
+        heading.append(title, count);
+        const episodes = document.createElement("div");
+        episodes.className = "episodes";
+        episodes.id = `episodes-${number}`;
+        section.append(heading, episodes);
+        const saved = stored[String(number)] || {};
+        const numbers = Object.keys(saved).map(Number).filter(Number.isInteger).sort((a, b) => a - b);
+        for (const episode of numbers.length ? numbers : [1]) addEpisodeInput(number, episode, saved[String(episode)] || "");
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.className = "secondary";
+        addButton.style.marginTop = "10px";
+        addButton.textContent = "+ Tambah episode";
+        addButton.addEventListener("click", () => {
+          const current = [...episodes.querySelectorAll("input[data-episode]")].map((input) => Number(input.dataset.episode));
+          addEpisodeInput(number, Math.max(0, ...current) + 1);
+        });
+        section.append(addButton);
+        container.append(section);
+      }
+    }
+
+    async function loadMedia(tmdbId, type, title = "") {
+      try {
+        if (!/^\d+$/.test(tmdbId)) throw new Error("TMDB ID harus berupa angka.");
+        $("editor").hidden = false;
+        $("tmdbId").value = tmdbId;
+        $("mediaType").value = type;
+        $("mediaTitle").value = title;
+        $("movieUrl").value = "";
+        $("recordStatus").textContent = "Memuat...";
+        const [record, detail] = await Promise.all([
+          db && auth?.currentUser ? getDoc(doc(db, "server6", tmdbId)) : Promise.resolve(null),
+          tmdbRequest(`${type}/${tmdbId}?language=id-ID`)
+        ]);
+        const saved = record?.exists() ? record.data() : {};
+        originalDocId ||= record?.exists() ? tmdbId : null;
+        $("mediaTitle").value = saved.title || titleFor(detail, type) || title;
+        $("recordStatus").textContent = record?.exists() ? "Data tersimpan, siap diedit" : "Belum ada data tersimpan";
+        const isTv = type === "tv";
+        $("movieLinkField").hidden = isTv;
+        $("seriesEditor").hidden = !isTv;
+        if (isTv) {
+          const seasons = (detail.seasons || []).filter((season) => Number(season.season_number) > 0);
+          renderSeasons(seasons.length ? seasons : Object.keys(saved.seasons || {}).map((key) => ({ season_number: Number(key), name: `Season ${key}` })), saved.seasons || {});
+        } else {
+          $("movieUrl").value = saved.movieUrl || "";
+        }
+        setMessage("saveMessage", "");
+      } catch (error) {
+        setMessage("searchMessage", error.message || "Data gagal dimuat.", true);
+      }
+    }
+
+    async function saveRecord() {
+      setMessage("saveMessage", "");
+      try {
+        await requireDatabase();
+        const tmdbId = $("tmdbId").value.trim();
+        if (!/^\d+$/.test(tmdbId)) throw new Error("TMDB ID harus berupa angka.");
+        const type = $("mediaType").value;
+        const data = {
+          tmdbId,
+          type,
+          title: $("mediaTitle").value.trim(),
+          updatedAt: serverTimestamp()
+        };
+        if (type === "movie") {
+          const url = $("movieUrl").value.trim();
+          if (!/^https?:\/\//i.test(url)) throw new Error("Masukkan link embed film yang valid.");
+          data.movieUrl = url;
+        } else {
+          const seasons = {};
+          for (const input of $("seasonList").querySelectorAll("input[data-episode]")) {
+            const url = input.value.trim();
+            if (!url) continue;
+            if (!/^https?:\/\//i.test(url)) throw new Error(`Link Season ${input.dataset.season} Episode ${input.dataset.episode} harus berupa URL http(s).`);
+            seasons[input.dataset.season] ||= {};
+            seasons[input.dataset.season][input.dataset.episode] = url;
+          }
+          if (!Object.keys(seasons).length) throw new Error("Isi minimal satu link episode.");
+          data.seasons = seasons;
+        }
+        const batch = writeBatch(db);
+        batch.set(doc(db, "server6", tmdbId), data);
+        if (originalDocId && originalDocId !== tmdbId) batch.delete(doc(db, "server6", originalDocId));
+        await batch.commit();
+        originalDocId = tmdbId;
+        $("recordStatus").textContent = "Data tersimpan";
+        setMessage("saveMessage", "Link Server 6 berhasil disimpan.");
+      } catch (error) {
+        setMessage("saveMessage", error.message || "Penyimpanan gagal.", true);
+      }
+    }
+
+    $("connectButton").addEventListener("click", () => {
+      try { connectFirebase(); } catch (error) { setMessage("authMessage", error.message, true); }
+    });
+    $("authButton").addEventListener("click", async () => {
+      try {
+        if (!auth) connectFirebase();
+        if (auth.currentUser) {
+          await signOut(auth);
+          $("authButton").textContent = "Masuk";
+          setMessage("authMessage", "Anda sudah keluar.");
+        } else {
+          await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+          $("authButton").textContent = "Keluar";
+          setMessage("authMessage", `Masuk sebagai ${auth.currentUser.email}.`);
+        }
+      } catch (error) { setMessage("authMessage", error.message || "Autentikasi gagal.", true); }
+    });
+    $("searchButton").addEventListener("click", searchTmdb);
+    $("searchQuery").addEventListener("keydown", (event) => { if (event.key === "Enter") searchTmdb(); });
+    $("loadIdButton").addEventListener("click", () => loadMedia($("tmdbId").value.trim(), $("mediaType").value));
+    $("saveButton").addEventListener("click", saveRecord);
+    $("mediaType").addEventListener("change", () => {
+      $("movieLinkField").hidden = $("mediaType").value === "tv";
+      $("seriesEditor").hidden = $("mediaType").value !== "tv";
+    });
+    loadSavedConfig();
+  </script>
+</body>
+</html>
